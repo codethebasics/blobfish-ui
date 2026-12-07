@@ -3,6 +3,7 @@ import { createMemoryHistory, createRouter, RouterProvider } from '@tanstack/rea
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { AuthContextValue } from './auth/auth-context'
+import { AuthProvider } from './auth/AuthContext'
 import { routeTree } from './router'
 
 function fakeAuth(overrides: Partial<AuthContextValue> = {}): AuthContextValue {
@@ -26,7 +27,9 @@ function renderAt(path: string, auth: AuthContextValue) {
 
   return render(
     <QueryClientProvider client={new QueryClient()}>
-      <RouterProvider router={router} context={{ auth }} />
+      <AuthProvider>
+        <RouterProvider router={router} context={{ auth }} />
+      </AuthProvider>
     </QueryClientProvider>,
   )
 }
@@ -39,7 +42,7 @@ describe('app routing', () => {
   it('redirects an unauthenticated visitor from / to /login', async () => {
     renderAt('/', fakeAuth({ isAuthenticated: false }))
 
-    expect(await screen.findByText('Entrar')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Entrar' })).toBeInTheDocument()
   })
 
   it('renders the dashboard at / for an authenticated visitor', async () => {
@@ -51,7 +54,7 @@ describe('app routing', () => {
   it('renders the login page at /login without requiring auth', async () => {
     renderAt('/login', fakeAuth({ isAuthenticated: false }))
 
-    expect(await screen.findByText('Entrar')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Entrar' })).toBeInTheDocument()
   })
 
   it('renders the registration page at /registro without requiring auth', async () => {
