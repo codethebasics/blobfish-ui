@@ -42,6 +42,24 @@ describe('AgentDetailPage', () => {
     expect(screen.getByText('https://bailey.clinica.com')).toBeInTheDocument()
   })
 
+  it('renders the Canais section with the Evolution panel', async () => {
+    vi.mocked(fetch).mockImplementation((url) => {
+      if (String(url).includes('/channels/evolution')) {
+        return Promise.resolve(new Response('pareamento nao iniciado', { status: 422 }))
+      }
+      return Promise.resolve(jsonResponse(AGENT_DTO))
+    })
+
+    renderApp('/agentes/a1')
+    await screen.findByRole('heading', { name: 'Recepção' })
+
+    expect(screen.getByRole('heading', { name: 'Canais' })).toBeInTheDocument()
+    expect(screen.getByText('WhatsApp (Evolution)')).toBeInTheDocument()
+    expect(
+      screen.getByText('Disponível só para agentes provisionados pelo Blobfish.'),
+    ).toBeInTheDocument()
+  })
+
   it('shows an error message when the agent fails to load', async () => {
     vi.mocked(fetch).mockResolvedValue(new Response(null, { status: 404 }))
 

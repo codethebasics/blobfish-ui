@@ -3,6 +3,7 @@ import { useNavigate, useParams } from '@tanstack/react-router'
 import { useState } from 'react'
 import { AGENT_STATUS_BADGE_CLASS, AGENT_STATUS_LABEL } from '../agents/agentStatus'
 import { deleteAgent, getAgent } from '../agents/agentsApi'
+import { EvolutionChannelPanel } from '../agents/EvolutionChannelPanel'
 
 export function AgentDetailPage() {
   const { agentId } = useParams({ strict: false }) as { agentId: string }
@@ -68,6 +69,11 @@ export function AgentDetailPage() {
               existindo — você pode removê-la e tentar criar o agente de novo.
             </p>
           )}
+
+          <div className="mt-8 space-y-3">
+            <h2 className="text-sm font-medium text-slate-400">Canais</h2>
+            <EvolutionChannelPanel agentId={data.id} provisioned={data.provisioned} />
+          </div>
 
           <div className="mt-8">
             {!confirmingDelete && (
