@@ -32,6 +32,8 @@
   Prettier pra formatação (`npm run lint` / `npm run format`).
 - **Biblioteca de gráficos**: Recharts, decidido no F4 junto com a
   skill `dataviz` — ver item "Usar a skill `dataviz`" na seção F4.
+- **Hospedagem do estático**: Vercel, decidido no F6 — ver esse item
+  na seção F6 pros detalhes (`vercel.json`, env vars, CORS).
 - Este documento é só o roadmap — scaffolding de código fica para
   quando a implementação de fato começar (F0).
 
@@ -40,8 +42,6 @@
 - Testes e2e: provavelmente um **repositório separado** com
   Playwright, pra regressão de interface — não decidido, não iniciar
   antes de pedido explícito.
-- Hospedagem do estático (Vercel/Netlify/Nginx no mesmo host da
-  Bailey/Blobfish) — decidir perto do deploy (F6).
 - Não há OpenAPI/Swagger no `blobfish-api` hoje — os contratos abaixo
   foram extraídos manualmente do checklist/arquitetura do backend. Se
   o backend ganhar `springdoc` no futuro, o cliente HTTP do F0 pode
@@ -405,9 +405,37 @@ Próximo marco: F6 (transversais/polish) — último antes do deploy.
       carregamento enquanto a primeira checagem de status (`GET`)
       estava em voo — a tela ficava em branco até resolver; corrigido
       junto, já que é o mesmo padrão sendo aplicado.
-- [ ] Deploy do estático (hospedagem — ver "Decisões pendentes") +
-      coordenação do `BLOBFISH_CORS_ALLOWED_ORIGINS` por ambiente
-      (dev/staging/prod).
+- [x] Deploy do estático — **Vercel**, escolhido pelo usuário entre as
+      opções (Vercel/Netlify/Nginx no host da Bailey/só preparar o
+      build). `vercel.json` adicionado (`framework: vite` +
+      `rewrites` devolvendo `/index.html` pra qualquer rota — sem
+      isso, abrir direto uma URL tipo `/agentes/abc` devolve 404 do
+      host estático antes do TanStack Router sequer carregar;
+      confirmado comparando com `vite preview`, que já faz esse
+      fallback de SPA por padrão e por isso mascarava o problema em
+      dev). Sem mudança de build (Vercel detecta Vite automaticamente
+      — `npm run build`, saída em `dist/`).
+
+      **O que fica pro usuário fazer** (fora do alcance deste
+      ambiente — exige login numa conta Vercel):
+      1. Conectar o repo `codethebasics/blobfish-ui` numa conta
+         Vercel (import via GitHub, detecta Vite sozinho).
+      2. Configurar as env vars do projeto na Vercel (Settings →
+         Environment Variables): `VITE_API_BASE_URL` (URL pública do
+         `blobfish-api` em produção), `VITE_META_APP_ID`,
+         `VITE_META_CONFIG_ID` (ver `.env.example`).
+      3. Depois do primeiro deploy, pegar a URL gerada
+         (`https://<projeto>.vercel.app` ou domínio customizado) e
+         configurar `BLOBFISH_CORS_ALLOWED_ORIGINS` com ela no
+         ambiente do `blobfish-api` que serve essa origem — sem isso,
+         nenhuma chamada do browser funciona (CORS seguro por padrão,
+         ver seção "Coordenação com o backend"). Repetir por ambiente
+         se houver staging separado do de produção.
+
+**F6 completo — roadmap original (F0–F6) encerrado.**
+`npm run build`/`test`/`lint` passando (97 testes). Próximos passos
+ficam a critério de quem continuar o projeto (novos marcos, testes
+e2e com Playwright, etc.) — não antecipados aqui.
 
 ---
 
@@ -441,3 +469,4 @@ Próximo marco: F6 (transversais/polish) — último antes do deploy.
 | 2026-12-07 | `feature/evolution-channel` — os quatro itens da subseção Evolution do F5 entregues juntos (mesmo fluxo de UI, inseparáveis — mesmo critério do F1/F3). `EvolutionChannelPanel.tsx` numa nova seção "Canais" em `AgentDetailPage`: desabilitado com nota explicativa se `!provisioned`; "Conectar WhatsApp (Evolution)" inicia o pareamento (`POST`) e guarda o QR em estado local; `useQuery` com `refetchInterval` condicional faz o polling do `GET` a cada 3s até `OPEN`, parando sozinho depois; "Desconectar" (`DELETE`) com confirmação inline (mesmo padrão da remoção de agente). **Achado — limitação do backend, documentada, não corrigida aqui**: o `qr_code_base64` só vem uma vez, no `POST` — não tem como redescobrir depois de um reload, tratado com mensagem explícita em vez de tela quebrada. `evolutionApi.ts` inclui `toQrCodeDataUri` pra normalizar o prefixo `data:` URI (a Evolution às vezes devolve com, às vezes sem). 5 novos testes no painel (desabilitado sem provisionamento, QR → polling → `OPEN` de ponta a ponta, mensagem de limitação de reload, confirmação/cancelamento de desconexão, desconexão completa) + 1 teste de integração na tela de detalhe. `npm run build`/`test`/`lint` passando (67 testes). |
 | 2026-12-07 | `feature/whatsapp-cloud-channel` (+ `feature/agent-response-whatsapp-channel-enabled` no `blobfish-api`) — os quatro itens da subseção WhatsApp Cloud do F5 entregues juntos — **F5 completo**. `metaEmbeddedSignup.ts`: shape dos eventos `WA_EMBEDDED_SIGNUP` (`FINISH`/`CANCEL`/`ERROR`) conferido contra a documentação oficial da Meta antes de implementar (mesmo padrão do `MetaGraphClient` no backend); combina dois canais assíncronos independentes (o `code` do callback do `FB.login`, `phone_number_id`/`waba_id` do evento `message`) que chegam em qualquer ordem. **Achado**: o roadmap original só previa `VITE_META_APP_ID`, mas o `FB.login()` também exige um `config_id` de uma configuração "Facebook Login for Business" separada — adicionado `VITE_META_CONFIG_ID`. `WhatsAppCloudChannelPanel.tsx` na seção "Canais": `422`/`409` tratados, sucesso invalida a query do agente (sem precisar de polling, diferente do Evolution). **Achado — gap no backend, corrigido lá antes de consumir aqui**: `WhatsAppChannelController` só tem `POST`, sem jeito de consultar status depois — `blobfish-api` passou a expor `whatsapp_channel_enabled` em `AgentResponse` em vez de criar um endpoint novo. **Achado de teste, o mais sutil da sessão**: um teste que nunca resolve nem rejeita sua própria promise deixa um listener de `message` pendurado no `window` (compartilhado entre testes do mesmo arquivo); um teste *seguinte* que despacha uma mensagem de erro aciona esse listener órfão e rejeita uma promise sem handler nenhum — "unhandled rejection" que fazia o `vitest run` sair com código 1 mesmo com todos os testes individualmente verdes. Corrigido com um `.catch(() => {})` de guarda nesse teste, não com contagem de ticks (tentativa inicial, não resolvia). 8 novos testes em `metaEmbeddedSignup` (parsing dos três eventos, resolução com os dois canais em qualquer ordem, cancelamento, erro) + 7 em `WhatsAppCloudChannelPanel`. `npm run build`/`test`/`lint` passando (82 testes, exit 0 limpo). |
 | 2026-12-07 | `feature/error-and-loading-states` — primeiros dois itens do F6 entregues juntos (mesma mudança, consolidar primitivas de UI e aplicar em toda tela — separar em duas branches só duplicaria o mesmo conjunto de arquivos duas vezes). `lib/errorMessage.ts` (`getErrorMessage`) substitui sete funções de mapeamento de erro duplicadas (`LoginPage`, `RegisterPage`, `RegisterAgentPage`, `ProvisionAgentPage`, `EvolutionChannelPanel`, `WhatsAppCloudChannelPanel` e mais as três telas que só tinham mensagem genérica sem mapear por status: `AgentsListPage`/`AgentDetailPage`/`MetricsPage`). Decisão: "mensagem" em vez de "toast" — o padrão inline (`role="alert"`) já é estabelecido e acessível desde o F1, um sistema de toast global não foi pedido e seria escopo além do que o item exige. **Achado que virou um gap de UX real, fechado mesmo sem toast**: o redirecionamento automático pro `/login` em qualquer `401` (desde o F1) era silencioso; `sessionExpiredFlag.ts` (flag em `sessionStorage`, só no logout automático — não no "Sair" manual) + aviso na `LoginPage`. `LoadingMessage`/`EmptyMessage`/`ErrorMessage` unificam a classe Tailwind desses três estados, que antes variava sutilmente entre telas. **Achado**: `EvolutionChannelPanel` não tinha nenhum estado de carregamento inicial (tela em branco enquanto o primeiro `GET` de status estava em voo) — corrigido junto. 404 agora mostra "Não encontrado." em vez do fallback genérico de "tente novamente" (mapeamento mais correto, não um regressão — teste ajustado pra refletir isso). 13 novos testes (`getErrorMessage` com todos os status mapeados + overrides, flag de sessão expirada em logout automático vs. manual, aviso na `LoginPage`, loading inicial do Evolution). `npm run build`/`test`/`lint` passando (97 testes). |
+| 2026-12-07 | `feature/vercel-deploy` — terceiro e último item do F6 — **F6 completo, roadmap F0–F6 encerrado**. Usuário escolheu Vercel entre as opções apresentadas (`AskUserQuestion`). `vercel.json` (`framework: vite` + `rewrites` pra `/index.html`) — sem isso, qualquer rota client-side acessada direto (ex. `/agentes/abc`) devolveria 404 do host estático antes do TanStack Router carregar; confirmado comparando com `vite preview`, que já faz esse fallback de SPA automaticamente em dev e por isso o problema não aparecia localmente. Sem mudança de build — Vercel detecta Vite sozinho. Conectar o repo à conta Vercel, configurar as env vars (`VITE_API_BASE_URL`/`VITE_META_APP_ID`/`VITE_META_CONFIG_ID`) e coordenar `BLOBFISH_CORS_ALLOWED_ORIGINS` com a URL gerada ficam documentados no item, mas são passos que exigem login numa conta Vercel — fora do alcance deste ambiente, registrados como próximos passos manuais do usuário. `npm run build`/`test`/`lint` passando (97 testes, sem testes novos — mudança é só de config de deploy). |
