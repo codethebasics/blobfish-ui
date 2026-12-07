@@ -219,16 +219,35 @@ Próximo marco: F3 (provisionamento automatizado — BYOK).
 
 Cobre `POST /v1/agents` (modo provisionar).
 
-- [ ] Formulário "Criar agente novo" — nome + `anthropic_api_key`/
-      `openai_api_key` (BYOK, `docs/adr/0001-...md` do backend).
-      Campos write-only na UI: nunca reexibidos depois de enviados.
-- [ ] Estado de carregamento explícito e realista: provisionar sobe
+- [x] Formulário "Criar agente novo" — nome + `anthropic_api_key`/
+      `openai_api_key` (BYOK, `docs/adr/0001-...md` do backend) em
+      `/agentes/criar` (`ProvisionAgentPage.tsx`, `agentsApi.provisionAgent`).
+      Campos write-only na UI: nunca reexibidos depois de enviados —
+      `type="password"` nos dois campos de chave e a página desmonta
+      ao navegar pro detalhe, sem nenhum estado guardando o valor em
+      lugar nenhum além do formulário em si.
+- [x] Estado de carregamento explícito e realista: provisionar sobe
       container + healthcheck + smoke test numa única chamada
-      síncrona — pode demorar, não tratar como instantâneo.
-- [ ] Tratamento do estado `FAILED` (smoke test falhou, mas a
+      síncrona — pode demorar, não tratar como instantâneo. Mensagem
+      explícita ("pode levar até um minuto... não feche esta
+      página") enquanto `mutation.isPending`, botão desabilitado.
+- [x] Tratamento do estado `FAILED` (smoke test falhou, mas a
       instância já existe e já está assinada) — distinto visualmente
-      de "conectado", com uma ação possível (ex. remover e tentar de
-      novo).
+      de "conectado" (badge vermelho + nota explicando o que
+      aconteceu), com uma ação possível: o botão "Remover agente" já
+      existente na tela de detalhe (F2) cobre o "remover e tentar de
+      novo" citado aqui, não precisou de ação nova.
+
+Os três itens acima foram entregues juntos numa branch só
+(`feature/provision-agent-page`) — mesmo critério do F1
+(layout+logout): loading state e tratamento de `FAILED` são partes
+inseparáveis do mesmo formulário/fluxo, não features independentes.
+Também criado `agentStatus.ts` (label + cor por status) compartilhado
+entre lista e detalhe, pra "Falhou" ficar visualmente distinto nas
+duas telas sem duplicar o mapeamento.
+
+**F3 completo.** `npm run build`/`test`/`lint` passando (48 testes).
+Próximo marco: F4 (métricas).
 
 ## F4 — Métricas
 
@@ -314,3 +333,4 @@ Cobre `POST /v1/agents/{id}/channels/whatsapp-cloud`.
 | 2026-12-07 | `feature/register-agent-page` — segundo item do F2: formulário de verdade em `/agentes/novo` (`RegisterAgentPage.tsx`, `agentsApi.registerAgent`) substitui a necessidade de um placeholder (rota nova, não existia antes). Reaproveita o mesmo padrão de passthrough de mensagem de erro do `RegisterPage` (F1): `422`/`502` mostram a mensagem literal do backend, que já é específica (ex. escopo insuficiente da `api_key_bailey`). No sucesso, invalida a query `['agents']` do TanStack Query e navega pra `/agentes` — a lista mostra o agente novo sem precisar de reload manual. `AgentsListPage` ganhou o link "Registrar agente existente" como entrada pra essa tela. 3 novos testes (fluxo completo com refresh da lista, mensagem de escopo insuficiente, link de entrada a partir da lista). `npm run build`/`test`/`lint` passando (37 testes). |
 | 2026-12-07 | `feature/agent-detail-page` — terceiro item do F2: tela de detalhe em `/agentes/$agentId` (`AgentDetailPage.tsx`, `agentsApi.getAgent`), mostra status/tipo/URL/data de criação. Lista de agentes ganhou link do nome pra essa tela. **Achado**: `useParams({ from: '/agentes/$agentId' })` falha em runtime (passa no `tsc`, mas lança "Could not find an active match" ao navegar) — trocado por `useParams({ strict: false })`; causa raiz não investigada a fundo (suspeita: rotas-irmãs com paths absolutos sob o layout pathless `_authenticated`), mas o comportamento está coberto de ponta a ponta pelos testes. 3 novos testes (detalhe com sucesso, erro, navegação a partir da lista). `npm run build`/`test`/`lint` passando (40 testes). |
 | 2026-12-07 | `feature/delete-agent` — quarto e último item do F2 — **F2 completo**. Ação de remover agente na tela de detalhe: confirmação inline (não `window.confirm`, consistente com o resto da UI) com aviso específico quando o agente é `provisioned` (vai desprovisionar o container), "Sim, remover" chama `agentsApi.deleteAgent` (`DELETE /v1/agents/{id}`), invalida `['agents']` e volta pra `/agentes`; "Cancelar" fecha sem tocar o backend. 4 novos testes (confirmação/cancelamento sem chamar o backend, remoção com sucesso e refresh da lista, erro mantém na página). `npm run build`/`test`/`lint` passando (43 testes). |
+| 2026-12-07 | `feature/provision-agent-page` — os três itens do F3 entregues juntos (justificativa na seção acima) — **F3 completo**. `ProvisionAgentPage.tsx` em `/agentes/criar` (`agentsApi.provisionAgent`): nome + chaves Anthropic/OpenAI (`type="password"`, nunca reexibidas), mensagem de loading explícita durante a chamada síncrona longa (sobe container + healthcheck + smoke test), `422`/`502` reaproveitam a mensagem literal do backend (mesmo padrão já estabelecido). Estado `FAILED` tratado na tela de detalhe (F2): badge vermelho + nota explicando que a instância existe mas o smoke test falhou, com o botão "Remover agente" (já existente) como a ação de "remover e tentar de novo". Extraído `agentStatus.ts` (label + classe de cor por status) compartilhado entre `AgentsListPage` e `AgentDetailPage`, eliminando duplicação do mapeamento que já existia nas duas. **Achado de teste**: `mockResolvedValue` reutiliza a mesma instância de `Response` entre chamadas — como o fluxo agora dispara duas chamadas em sequência (o `POST` de provisionar e o `GET` da tela de detalhe que ele abre), a segunda tentativa de ler o corpo falhava ("body already read"); trocado por `mockImplementation` retornando um `Response` novo por chamada. 5 novos testes (loading realista, sucesso `CONNECTED`, `FAILED` distinto com a ação de remoção disponível, erro `502`, link de entrada a partir da lista). `npm run build`/`test`/`lint` passando (48 testes). |

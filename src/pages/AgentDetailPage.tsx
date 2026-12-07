@@ -1,13 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useParams } from '@tanstack/react-router'
 import { useState } from 'react'
+import { AGENT_STATUS_BADGE_CLASS, AGENT_STATUS_LABEL } from '../agents/agentStatus'
 import { deleteAgent, getAgent } from '../agents/agentsApi'
-
-const STATUS_LABEL: Record<string, string> = {
-  PENDING: 'Pendente',
-  CONNECTED: 'Conectado',
-  FAILED: 'Falhou',
-}
 
 export function AgentDetailPage() {
   const { agentId } = useParams({ strict: false }) as { agentId: string }
@@ -44,7 +39,13 @@ export function AgentDetailPage() {
           <dl className="space-y-3">
             <div>
               <dt className="text-sm text-slate-400">Status</dt>
-              <dd>{STATUS_LABEL[data.status] ?? data.status}</dd>
+              <dd>
+                <span
+                  className={`rounded-full border px-2 py-1 text-xs ${AGENT_STATUS_BADGE_CLASS[data.status]}`}
+                >
+                  {AGENT_STATUS_LABEL[data.status] ?? data.status}
+                </span>
+              </dd>
             </div>
             <div>
               <dt className="text-sm text-slate-400">Tipo</dt>
@@ -59,6 +60,14 @@ export function AgentDetailPage() {
               <dd>{new Date(data.createdAt).toLocaleString('pt-BR')}</dd>
             </div>
           </dl>
+
+          {data.status === 'FAILED' && (
+            <p className="mt-6 rounded-md border border-red-800 bg-red-950/30 p-4 text-sm text-red-300">
+              O provisionamento criou a instância e assinou os eventos, mas o teste de conexão com a
+              IA falhou (chave inválida ou sem créditos, por exemplo). A instância continua
+              existindo — você pode removê-la e tentar criar o agente de novo.
+            </p>
+          )}
 
           <div className="mt-8">
             {!confirmingDelete && (
