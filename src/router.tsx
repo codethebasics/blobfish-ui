@@ -7,6 +7,7 @@ import {
 } from '@tanstack/react-router'
 import type { AuthContextValue } from './auth/auth-context'
 import { Placeholder } from './components/Placeholder'
+import { LoginPage } from './pages/LoginPage'
 
 interface RouterContext {
   auth: AuthContextValue
@@ -19,7 +20,7 @@ const rootRoute = createRootRouteWithContext<RouterContext>()({
 const loginRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/login',
-  component: () => <Placeholder title="Entrar" />,
+  component: LoginPage,
 })
 
 const registerRoute = createRoute({

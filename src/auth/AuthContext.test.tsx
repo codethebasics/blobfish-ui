@@ -2,19 +2,10 @@ import { act, cleanup, renderHook } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { apiClient } from '../lib/apiClient'
+import { fakeJwt } from '../test/fakeJwt'
 import { STORAGE_KEY } from './auth-context'
 import { AuthProvider } from './AuthContext'
 import { useAuth } from './useAuth'
-
-function base64UrlEncode(value: string): string {
-  return btoa(value).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
-}
-
-function fakeJwt(claims: Record<string, unknown>): string {
-  const header = base64UrlEncode(JSON.stringify({ alg: 'none', typ: 'JWT' }))
-  const payload = base64UrlEncode(JSON.stringify(claims))
-  return `${header}.${payload}.signature`
-}
 
 function wrapper({ children }: { children: ReactNode }) {
   return <AuthProvider>{children}</AuthProvider>
