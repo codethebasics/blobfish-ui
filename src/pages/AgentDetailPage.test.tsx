@@ -16,6 +16,7 @@ const AGENT_DTO = {
   base_url: 'https://bailey.clinica.com',
   status: 'CONNECTED',
   provisioned: false,
+  whatsapp_channel_enabled: false,
   created_at: '2026-12-01T10:00:00Z',
 }
 
@@ -42,7 +43,7 @@ describe('AgentDetailPage', () => {
     expect(screen.getByText('https://bailey.clinica.com')).toBeInTheDocument()
   })
 
-  it('renders the Canais section with the Evolution panel', async () => {
+  it('renders the Canais section with the Evolution and WhatsApp Cloud panels', async () => {
     vi.mocked(fetch).mockImplementation((url) => {
       if (String(url).includes('/channels/evolution')) {
         return Promise.resolve(new Response('pareamento nao iniciado', { status: 422 }))
@@ -55,9 +56,11 @@ describe('AgentDetailPage', () => {
 
     expect(screen.getByRole('heading', { name: 'Canais' })).toBeInTheDocument()
     expect(screen.getByText('WhatsApp (Evolution)')).toBeInTheDocument()
+    expect(screen.getByText('WhatsApp Cloud API')).toBeInTheDocument()
+    // AGENT_DTO nao e provisionado - os dois paineis mostram a mesma nota.
     expect(
-      screen.getByText('Disponível só para agentes provisionados pelo Blobfish.'),
-    ).toBeInTheDocument()
+      screen.getAllByText('Disponível só para agentes provisionados pelo Blobfish.'),
+    ).toHaveLength(2)
   })
 
   it('shows an error message when the agent fails to load', async () => {

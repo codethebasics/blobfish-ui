@@ -8,6 +8,7 @@ export interface Agent {
   baseUrl: string
   status: AgentStatus
   provisioned: boolean
+  whatsAppChannelEnabled: boolean
   createdAt: string
 }
 
@@ -17,6 +18,7 @@ interface AgentResponseDto {
   base_url: string
   status: string
   provisioned: boolean
+  whatsapp_channel_enabled: boolean
   created_at: string
 }
 
@@ -27,6 +29,7 @@ function fromDto(dto: AgentResponseDto): Agent {
     baseUrl: dto.base_url,
     status: dto.status as AgentStatus,
     provisioned: dto.provisioned,
+    whatsAppChannelEnabled: dto.whatsapp_channel_enabled,
     createdAt: dto.created_at,
   }
 }
