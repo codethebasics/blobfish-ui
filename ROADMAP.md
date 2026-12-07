@@ -104,10 +104,20 @@
       autenticação" confirmada, não mais pendente); `logout()` roda
       automaticamente em qualquer `401` via
       `apiClient.setUnauthorizedHandler` — `feature/auth-context`.
-- [ ] Roteamento: rotas públicas (`/login`, `/registro`) e protegidas
-      (layout autenticado).
+- [x] Roteamento: rotas públicas (`/login`, `/registro`) e protegidas
+      (layout autenticado) — rota pathless `_authenticated` com
+      `beforeLoad` que redireciona pra `/login` se `context.auth`
+      não estiver autenticado (padrão oficial do TanStack Router pra
+      auth); `context.auth` vem do `AuthProvider` via `context` prop
+      do `RouterProvider` (`AppRouter.tsx`), atualizado a cada render
+      — `feature/app-routing`. Telas de login/registro ainda são
+      placeholder (formulário de verdade é F1).
 - [x] Decisão registrada: TypeScript + TanStack Query/Router (ver
       "Decisões já tomadas" acima) — `feature/vite-react-ts-scaffold`.
+
+**F0 completo.** `npm run build`/`test`/`lint` passando (20 testes).
+Próximo marco: F1 (telas reais de login/registro substituindo os
+placeholders, layout autenticado com navegação).
 
 ## F1 — Autenticação e shell do painel
 
@@ -228,3 +238,4 @@ Cobre `POST /v1/agents/{id}/channels/whatsapp-cloud`.
 | 2026-12-07 | `feature/vite-react-ts-scaffold` — primeiro item do F0: repositório próprio criado e publicado em `blobfish-ui` (branches `master`/`develop`, mesma convenção dos repos irmãos). Scaffold Vite + React + TypeScript via `create-vite`, com Tailwind CSS v4 (`@tailwindcss/vite`), TanStack Query + Router (árvore de rotas por código, só uma rota placeholder por ora), Vitest + React Testing Library (1 teste de fumaça passando) e oxlint + Prettier. Decisões de TypeScript/data-fetching/roteamento/estilo/teste registradas em "Decisões já tomadas". `npm run build`, `npm run test`, `npm run lint` e `npm run dev` verificados manualmente (HTML servido, classes Tailwind geradas, módulos TanStack carregando). |
 | 2026-12-07 | `feature/http-api-client` — segundo item do F0: `src/lib/apiClient.ts` (`get`/`post`/`put`/`delete` sobre `fetch`), base URL via `VITE_API_BASE_URL` (default de dev, `.env.example` adicionado), `setAuthToken`/`setUnauthorizedHandler` como pontos de extensão pro `AuthProvider` do próximo item. Achado registrado acima: `blobfish-api` não tem corpo de erro uniforme entre os status codes — `apiClient` já é defensivo quanto a isso (JSON → texto puro → `statusText`). 11 testes (Vitest, `fetch` mockado) cobrindo sucesso, header de autenticação, corpo vazio (204), os três formatos de erro, e o disparo do handler de `401`. `npm run build`/`test`/`lint`/`format:check` passando. |
 | 2026-12-07 | `feature/auth-context` — terceiro item do F0: `AuthProvider`/`useAuth` (`src/auth/`) guardam `{ token, tenantId, role }` decodificados do JWT (`decodeJwt`, sem lib externa — payload decodificado via `atob`/`TextDecoder`, sem verificar assinatura, não é papel do cliente). Token em estado React + `sessionStorage` (decisão de "Modelo de autenticação" confirmada, não mais pendente); `logout()` dispara automaticamente em qualquer `401` (registrado em `apiClient.setUnauthorizedHandler`). Separado em `auth-context.ts` (contexto/tipos) + `AuthContext.tsx` (só o componente) + `useAuth.ts` (só o hook) pra satisfazer a regra `react/only-export-components` do oxlint (fast refresh). 6 novos testes (`renderHook`): estado inicial, decodificação no login, persistência entre remounts via `sessionStorage`, token corrompido no storage não quebra a app, logout remove o header `Authorization`, `401` desloga automaticamente. `npm run build`/`test`/`lint` passando (17 testes no total). |
+| 2026-12-07 | `feature/app-routing` — quarto e último item do F0: rotas `/login` e `/registro` públicas (placeholder, telas reais são F1) + layout protegido (rota pathless `_authenticated`) com `beforeLoad` redirecionando pra `/login` quando `context.auth.isAuthenticated` é falso — padrão oficial do TanStack Router (`createRootRouteWithContext`), context vindo do `AuthProvider` via `context` prop do `RouterProvider`, recalculado a cada render (`AppRouter.tsx`, extraído de `main.tsx` pela mesma regra de fast-refresh que já tinha separado o `AuthContext`; `Placeholder` também extraído pro mesmo motivo). 4 novos testes com `createMemoryHistory` cobrindo redirecionamento, dashboard autenticado, e as duas rotas públicas. **F0 completo** — `npm run build`/`test`/`lint` passando (20 testes). |
