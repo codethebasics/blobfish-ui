@@ -71,6 +71,17 @@
   por padrão — nenhuma origem é permitida até configurar).
 - Nenhuma lógica de atendimento mora aqui — é 100% Bailey. O frontend
   só fala com o Blobfish, nunca direto com uma instância Bailey.
+- **Achado ao implementar o `apiClient`**: o `blobfish-api` não tem um
+  formato de erro único (`ApiExceptionHandler.java`) — `401`/`404` não
+  têm corpo, vários `409`/`422`/`502` devolvem texto puro (não JSON,
+  é um `String` retornado direto do controller), e erros de validação
+  Bean Validation (`400`) caem no handler padrão do Spring (JSON, sem
+  campo `message` garantido). O `apiClient` já lida com os três casos
+  (tenta JSON, cai pro texto puro, cai pro `statusText`), mas isso
+  significa que as telas de F1/F2/F3/F5 não podem contar com mensagem
+  de validação por campo vinda do backend — validar no cliente antes
+  de enviar (ex. senha mín. 8 caracteres) é necessário, não só
+  cosmético.
 
 ---
 
@@ -80,9 +91,12 @@
       TanStack Query + Router, Vitest/React Testing Library e
       oxlint/Prettier já configurados e verificados (`build`, `test`,
       `lint`, `dev` todos passando) — `feature/vite-react-ts-scaffold`.
-- [ ] Cliente HTTP único (`apiClient`), base URL configurável por env
-      (`VITE_API_BASE_URL`), injeção automática do header
-      `Authorization`, tratamento central de `401`.
+- [x] Cliente HTTP único (`apiClient`), base URL configurável por env
+      (`VITE_API_BASE_URL`, default `http://localhost:8080` pra dev sem
+      `.env`), injeção automática do header `Authorization` via
+      `setAuthToken` (a ser chamado pelo `AuthProvider` do próximo
+      item), tratamento central de `401` via `setUnauthorizedHandler`
+      (idem) — `feature/http-api-client`.
 - [ ] Contexto de autenticação (`AuthProvider`) guardando
       `{ token, tenantId, role }` decodificado do JWT.
 - [ ] Roteamento: rotas públicas (`/login`, `/registro`) e protegidas
@@ -207,3 +221,4 @@ Cobre `POST /v1/agents/{id}/channels/whatsapp-cloud`.
 |---|---|
 | 2026-12-06 | Roadmap inicial criado, mapeando os recursos de M1–M3 + pré-requisitos de frontend do `blobfish-api` (85 testes, todos os marcos completos) pros marcos F0–F6 acima. |
 | 2026-12-07 | `feature/vite-react-ts-scaffold` — primeiro item do F0: repositório próprio criado e publicado em `blobfish-ui` (branches `master`/`develop`, mesma convenção dos repos irmãos). Scaffold Vite + React + TypeScript via `create-vite`, com Tailwind CSS v4 (`@tailwindcss/vite`), TanStack Query + Router (árvore de rotas por código, só uma rota placeholder por ora), Vitest + React Testing Library (1 teste de fumaça passando) e oxlint + Prettier. Decisões de TypeScript/data-fetching/roteamento/estilo/teste registradas em "Decisões já tomadas". `npm run build`, `npm run test`, `npm run lint` e `npm run dev` verificados manualmente (HTML servido, classes Tailwind geradas, módulos TanStack carregando). |
+| 2026-12-07 | `feature/http-api-client` — segundo item do F0: `src/lib/apiClient.ts` (`get`/`post`/`put`/`delete` sobre `fetch`), base URL via `VITE_API_BASE_URL` (default de dev, `.env.example` adicionado), `setAuthToken`/`setUnauthorizedHandler` como pontos de extensão pro `AuthProvider` do próximo item. Achado registrado acima: `blobfish-api` não tem corpo de erro uniforme entre os status codes — `apiClient` já é defensivo quanto a isso (JSON → texto puro → `statusText`). 11 testes (Vitest, `fetch` mockado) cobrindo sucesso, header de autenticação, corpo vazio (204), os três formatos de erro, e o disparo do handler de `401`. `npm run build`/`test`/`lint`/`format:check` passando. |
