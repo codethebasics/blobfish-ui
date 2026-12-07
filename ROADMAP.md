@@ -202,9 +202,18 @@ Cobre `POST /v1/agents` (modo registro manual), `GET /v1/agents`,
       de rotas-irmãs com paths absolutos sob um layout *pathless*),
       mas o comportamento funcional está testado de ponta a ponta —
       `feature/agent-detail-page`.
-- [ ] Ação de remover agente, com confirmação explícita — a remoção é
+- [x] Ação de remover agente, com confirmação explícita — a remoção é
       destrutiva do lado do backend (cancela webhook e/ou desprovisiona
-      o container).
+      o container). Vive na tela de detalhe: botão "Remover agente" →
+      painel de confirmação inline (não `window.confirm`, pra manter a
+      mesma UI) com o nome do agente e um aviso específico quando
+      `provisioned` (vai desprovisionar o container) → "Sim, remover"
+      chama `agentsApi.deleteAgent` (`DELETE /v1/agents/{id}`), invalida
+      `['agents']` e volta pra `/agentes`. `Cancelar` fecha o painel
+      sem chamar o backend — `feature/delete-agent`.
+
+**F2 completo.** `npm run build`/`test`/`lint` passando (43 testes).
+Próximo marco: F3 (provisionamento automatizado — BYOK).
 
 ## F3 — Provisionamento automatizado (BYOK)
 
@@ -304,3 +313,4 @@ Cobre `POST /v1/agents/{id}/channels/whatsapp-cloud`.
 | 2026-12-07 | `feature/agents-list` (+ `feature/agent-response-provisioned` no `blobfish-api`) — primeiro item do F2: lista de agentes de verdade (`AgentsListPage.tsx`) substitui o placeholder em `/agentes`, `agentsApi.listAgents` sobre `GET /v1/agents` via `useQuery`. **Achado que virou mudança no backend**: `AgentResponse` não devolvia `provisioned` (só existia no domínio desde a M2) — corrigido no `blobfish-api` antes de consumir aqui, sem migração (coluna já existia), 85 testes lá passando. DTO de resposta mapeado de snake_case (`base_url`/`created_at`) pra um tipo `Agent` em camelCase (`fromDto`) em vez de expor o formato de fio direto nas telas. Config de teste: `QueryClient` dos testes ganhou `retry: false` (`src/test/renderApp.tsx`) — sem isso, o retry padrão do TanStack Query mascarava o estado de erro mockado dentro da janela do `findBy*`. 3 novos testes (lista com os dois tipos/status, vazio, erro). `npm run build`/`test`/`lint` passando (34 testes). |
 | 2026-12-07 | `feature/register-agent-page` — segundo item do F2: formulário de verdade em `/agentes/novo` (`RegisterAgentPage.tsx`, `agentsApi.registerAgent`) substitui a necessidade de um placeholder (rota nova, não existia antes). Reaproveita o mesmo padrão de passthrough de mensagem de erro do `RegisterPage` (F1): `422`/`502` mostram a mensagem literal do backend, que já é específica (ex. escopo insuficiente da `api_key_bailey`). No sucesso, invalida a query `['agents']` do TanStack Query e navega pra `/agentes` — a lista mostra o agente novo sem precisar de reload manual. `AgentsListPage` ganhou o link "Registrar agente existente" como entrada pra essa tela. 3 novos testes (fluxo completo com refresh da lista, mensagem de escopo insuficiente, link de entrada a partir da lista). `npm run build`/`test`/`lint` passando (37 testes). |
 | 2026-12-07 | `feature/agent-detail-page` — terceiro item do F2: tela de detalhe em `/agentes/$agentId` (`AgentDetailPage.tsx`, `agentsApi.getAgent`), mostra status/tipo/URL/data de criação. Lista de agentes ganhou link do nome pra essa tela. **Achado**: `useParams({ from: '/agentes/$agentId' })` falha em runtime (passa no `tsc`, mas lança "Could not find an active match" ao navegar) — trocado por `useParams({ strict: false })`; causa raiz não investigada a fundo (suspeita: rotas-irmãs com paths absolutos sob o layout pathless `_authenticated`), mas o comportamento está coberto de ponta a ponta pelos testes. 3 novos testes (detalhe com sucesso, erro, navegação a partir da lista). `npm run build`/`test`/`lint` passando (40 testes). |
+| 2026-12-07 | `feature/delete-agent` — quarto e último item do F2 — **F2 completo**. Ação de remover agente na tela de detalhe: confirmação inline (não `window.confirm`, consistente com o resto da UI) com aviso específico quando o agente é `provisioned` (vai desprovisionar o container), "Sim, remover" chama `agentsApi.deleteAgent` (`DELETE /v1/agents/{id}`), invalida `['agents']` e volta pra `/agentes`; "Cancelar" fecha sem tocar o backend. 4 novos testes (confirmação/cancelamento sem chamar o backend, remoção com sucesso e refresh da lista, erro mantém na página). `npm run build`/`test`/`lint` passando (43 testes). |
