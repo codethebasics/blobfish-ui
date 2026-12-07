@@ -15,16 +15,31 @@
 - **Stack**: React + Vite, SPA pura (sem SSR) — a API é stateless/JWT,
   não há necessidade de SSR hoje.
 - **Localização**: repositório próprio `blobfish-frontend`, irmão de
-  `blobfish-api`.
+  `blobfish-api`, publicado em
+  `https://github.com/codethebasics/blobfish-ui.git`. Mesma convenção
+  de branch dos repos irmãos: `master` é a branch padrão/baseline,
+  `develop` é onde as `feature/*` são mescladas.
+- **TypeScript**, confirmado — decisão pendente resolvida no scaffold
+  (`feature/vite-react-ts-scaffold`).
+- **Data-fetching/estado de servidor**: TanStack Query.
+- **Roteamento**: TanStack Router, árvore de rotas via código (não
+  file-based por ora — reavaliar se o número de rotas crescer muito).
+- **Estilo**: Tailwind CSS v4 (config CSS-first via `@tailwindcss/vite`,
+  sem `tailwind.config.js` enquanto não precisarmos customizar o tema).
+- **Testes unitários/funcionais**: Vitest + React Testing Library,
+  já configurados no scaffold (`npm run test`).
+- **Lint/format**: `oxlint` (default do template Vite atual) +
+  Prettier pra formatação (`npm run lint` / `npm run format`).
 - Este documento é só o roadmap — scaffolding de código fica para
   quando a implementação de fato começar (F0).
 
 ## Decisões pendentes (abrir quando chegar a hora, não antecipar)
 
-- TypeScript vs JS puro — recomendo TypeScript dado o número de
-  formatos de payload (agentes, canais, métricas), mas não decidido.
-- Biblioteca de data-fetching/estado de servidor (ex. TanStack Query)
-  vs fetch manual — decidir no F0, junto com a primeira chamada real.
+- Biblioteca de gráficos para os dashboards de métricas — decidir no
+  F4, junto com a skill `dataviz`.
+- Testes e2e: provavelmente um **repositório separado** com
+  Playwright, pra regressão de interface — não decidido, não iniciar
+  antes de pedido explícito.
 - Hospedagem do estático (Vercel/Netlify/Nginx no mesmo host da
   Bailey/Blobfish) — decidir perto do deploy (F6).
 - Não há OpenAPI/Swagger no `blobfish-api` hoje — os contratos abaixo
@@ -61,7 +76,10 @@
 
 ## F0 — Setup do projeto
 
-- [ ] Scaffold Vite + React (+ TypeScript, se confirmado).
+- [x] Scaffold Vite + React + TypeScript, com Tailwind CSS v4,
+      TanStack Query + Router, Vitest/React Testing Library e
+      oxlint/Prettier já configurados e verificados (`build`, `test`,
+      `lint`, `dev` todos passando) — `feature/vite-react-ts-scaffold`.
 - [ ] Cliente HTTP único (`apiClient`), base URL configurável por env
       (`VITE_API_BASE_URL`), injeção automática do header
       `Authorization`, tratamento central de `401`.
@@ -69,8 +87,8 @@
       `{ token, tenantId, role }` decodificado do JWT.
 - [ ] Roteamento: rotas públicas (`/login`, `/registro`) e protegidas
       (layout autenticado).
-- [ ] Decisão registrada: TypeScript + lib de data-fetching (ver
-      "Decisões pendentes" acima).
+- [x] Decisão registrada: TypeScript + TanStack Query/Router (ver
+      "Decisões já tomadas" acima) — `feature/vite-react-ts-scaffold`.
 
 ## F1 — Autenticação e shell do painel
 
@@ -188,3 +206,4 @@ Cobre `POST /v1/agents/{id}/channels/whatsapp-cloud`.
 | Data | O que mudou |
 |---|---|
 | 2026-12-06 | Roadmap inicial criado, mapeando os recursos de M1–M3 + pré-requisitos de frontend do `blobfish-api` (85 testes, todos os marcos completos) pros marcos F0–F6 acima. |
+| 2026-12-07 | `feature/vite-react-ts-scaffold` — primeiro item do F0: repositório próprio criado e publicado em `blobfish-ui` (branches `master`/`develop`, mesma convenção dos repos irmãos). Scaffold Vite + React + TypeScript via `create-vite`, com Tailwind CSS v4 (`@tailwindcss/vite`), TanStack Query + Router (árvore de rotas por código, só uma rota placeholder por ora), Vitest + React Testing Library (1 teste de fumaça passando) e oxlint + Prettier. Decisões de TypeScript/data-fetching/roteamento/estilo/teste registradas em "Decisões já tomadas". `npm run build`, `npm run test`, `npm run lint` e `npm run dev` verificados manualmente (HTML servido, classes Tailwind geradas, módulos TanStack carregando). |
