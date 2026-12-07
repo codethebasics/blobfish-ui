@@ -30,13 +30,13 @@
   já configurados no scaffold (`npm run test`).
 - **Lint/format**: `oxlint` (default do template Vite atual) +
   Prettier pra formatação (`npm run lint` / `npm run format`).
+- **Biblioteca de gráficos**: Recharts, decidido no F4 junto com a
+  skill `dataviz` — ver item "Usar a skill `dataviz`" na seção F4.
 - Este documento é só o roadmap — scaffolding de código fica para
   quando a implementação de fato começar (F0).
 
 ## Decisões pendentes (abrir quando chegar a hora, não antecipar)
 
-- Biblioteca de gráficos para os dashboards de métricas — decidir no
-  F4, junto com a skill `dataviz`.
 - Testes e2e: provavelmente um **repositório separado** com
   Playwright, pra regressão de interface — não decidido, não iniciar
   antes de pedido explícito.
@@ -254,15 +254,52 @@ Próximo marco: F4 (métricas).
 Cobre `GET /v1/agents/{agentId}/metrics?from=&to=`,
 `GET /v1/tenants/me/metrics?from=&to=`.
 
-- [ ] Seletor de período (`from`/`to`).
-- [ ] Dashboard por agente: contagem por tipo de evento
+- [x] Seletor de período (`from`/`to`) — `DateRangePicker.tsx`: presets
+      (7/30/90 dias) + período customizado atrás de um disclosure
+      ("Período customizado"), um único controle no topo que escopa
+      tudo abaixo (`interaction.md` da skill `dataviz`). Trabalha em
+      UTC de propósito — bate com `Instant` do backend, sem depender
+      do fuso do navegador.
+- [x] Dashboard por agente: contagem por tipo de evento
       (`lead.qualified`, `conversation.closed`,
       `handoff.requested`/`handoff.released`, `kb.miss`,
       `reply.generated` — catálogo em `ARCHITECTURE.md` seção 5 do
-      backend).
-- [ ] Dashboard agregado do tenant (todos os agentes).
-- [ ] Usar a skill `dataviz` deste ambiente ao desenhar os gráficos,
-      pra manter paleta e acessibilidade consistentes.
+      backend) — `EventCountsChart.tsx`.
+- [x] Dashboard agregado do tenant (todos os agentes) — mesmo
+      componente de gráfico, uma única tela `/metricas`
+      (`MetricsPage.tsx`) com um seletor "Todos os agentes" vs. um
+      agente específico, em vez de duas telas separadas — o seletor
+      de agente escopa junto com o período (mesma regra de
+      composição do `interaction.md`).
+- [x] Usar a skill `dataviz` deste ambiente ao desenhar os gráficos,
+      pra manter paleta e acessibilidade consistentes. Decisões
+      tomadas seguindo a skill: job da série é "comparar magnitude
+      por categoria nominal" (`choosing-a-form.md`) → barras
+      horizontais (rótulos pt-BR longos), 1 série só → mesmo hue em
+      todas as barras, sem legenda (`color-formula.md`, slot 1 azul
+      da paleta categórica validada, passo dark `#3987e5` — contraste
+      checado com `validate_palette.js` contra `bg-slate-900`/`-950`
+      do app: 4.9:1 / 5.5:1, bem acima do mínimo 3:1). Specs de marca
+      seguidos: barra ≤24px, ponta arredondada 4px só no lado do
+      valor, grade só vertical em hairline sólida (nunca tracejada),
+      tooltip por barra, texto nunca na cor da série. Tabela
+      (`<details>`) sempre presente como fallback de acessibilidade.
+      **Decisão de biblioteca**: Recharts (pendente desde o roadmap
+      original) — API declarativa, TypeScript de fábrica, suporte
+      directo a `layout="vertical"` (barras horizontais) e tooltip
+      customizável via `content`. **Fora de escopo deliberado**: a
+      skill cobre tema claro + escuro, mas o app todo já é
+      permanentemente escuro (sem toggle implementado) — o gráfico
+      só segue a mesma convenção, não implementei tema claro pro
+      gráfico isoladamente.
+
+**F4 completo.** `npm run build`/`test`/`lint` passando (61 testes).
+**Achado não bloqueante**: o Recharts fez o bundle de produção pular
+de ~110KB pra ~230KB gzip — aceitável agora, mas se o bundle
+continuar crescendo nos próximos marcos, code-splitting por rota
+(`dynamic import()`, já suportado pelo Vite) é a saída natural; não
+antecipado aqui porque não foi pedido e o tamanho atual não é um
+problema de verdade. Próximo marco: F5 (conexão de canal).
 
 ## F5 — Conexão de canal
 
@@ -334,3 +371,4 @@ Cobre `POST /v1/agents/{id}/channels/whatsapp-cloud`.
 | 2026-12-07 | `feature/agent-detail-page` — terceiro item do F2: tela de detalhe em `/agentes/$agentId` (`AgentDetailPage.tsx`, `agentsApi.getAgent`), mostra status/tipo/URL/data de criação. Lista de agentes ganhou link do nome pra essa tela. **Achado**: `useParams({ from: '/agentes/$agentId' })` falha em runtime (passa no `tsc`, mas lança "Could not find an active match" ao navegar) — trocado por `useParams({ strict: false })`; causa raiz não investigada a fundo (suspeita: rotas-irmãs com paths absolutos sob o layout pathless `_authenticated`), mas o comportamento está coberto de ponta a ponta pelos testes. 3 novos testes (detalhe com sucesso, erro, navegação a partir da lista). `npm run build`/`test`/`lint` passando (40 testes). |
 | 2026-12-07 | `feature/delete-agent` — quarto e último item do F2 — **F2 completo**. Ação de remover agente na tela de detalhe: confirmação inline (não `window.confirm`, consistente com o resto da UI) com aviso específico quando o agente é `provisioned` (vai desprovisionar o container), "Sim, remover" chama `agentsApi.deleteAgent` (`DELETE /v1/agents/{id}`), invalida `['agents']` e volta pra `/agentes`; "Cancelar" fecha sem tocar o backend. 4 novos testes (confirmação/cancelamento sem chamar o backend, remoção com sucesso e refresh da lista, erro mantém na página). `npm run build`/`test`/`lint` passando (43 testes). |
 | 2026-12-07 | `feature/provision-agent-page` — os três itens do F3 entregues juntos (justificativa na seção acima) — **F3 completo**. `ProvisionAgentPage.tsx` em `/agentes/criar` (`agentsApi.provisionAgent`): nome + chaves Anthropic/OpenAI (`type="password"`, nunca reexibidas), mensagem de loading explícita durante a chamada síncrona longa (sobe container + healthcheck + smoke test), `422`/`502` reaproveitam a mensagem literal do backend (mesmo padrão já estabelecido). Estado `FAILED` tratado na tela de detalhe (F2): badge vermelho + nota explicando que a instância existe mas o smoke test falhou, com o botão "Remover agente" (já existente) como a ação de "remover e tentar de novo". Extraído `agentStatus.ts` (label + classe de cor por status) compartilhado entre `AgentsListPage` e `AgentDetailPage`, eliminando duplicação do mapeamento que já existia nas duas. **Achado de teste**: `mockResolvedValue` reutiliza a mesma instância de `Response` entre chamadas — como o fluxo agora dispara duas chamadas em sequência (o `POST` de provisionar e o `GET` da tela de detalhe que ele abre), a segunda tentativa de ler o corpo falhava ("body already read"); trocado por `mockImplementation` retornando um `Response` novo por chamada. 5 novos testes (loading realista, sucesso `CONNECTED`, `FAILED` distinto com a ação de remoção disponível, erro `502`, link de entrada a partir da lista). `npm run build`/`test`/`lint` passando (48 testes). |
+| 2026-12-07 | `feature/metrics-dashboard` — os quatro itens do F4 entregues juntos (seletor de período, dashboard por agente, dashboard agregado e a skill `dataviz` são o mesmo componente visto de ângulos diferentes) — **F4 completo**. Carregada a skill `dataviz` antes do primeiro gráfico (`choosing-a-form.md`/`color-formula.md`): job é "magnitude por categoria nominal, 1 série" → barras horizontais, mesmo hue (slot 1 azul, passo dark `#3987e5`) em todas as barras, sem legenda; specs de marca (barra ≤24px, ponta 4px só no lado do valor, grade hairline só vertical, tooltip por barra). Contraste do azul contra `bg-slate-900`/`-950` checado com `scripts/validate_palette.js` da skill (4.9:1 / 5.5:1). `MetricsPage.tsx` em `/metricas` substitui o placeholder: `DateRangePicker` (presets 7/30/90 dias + período customizado, UTC de propósito) + seletor "todos os agentes vs. um agente" escopando o mesmo `EventCountsChart.tsx`, que zero-enche os 6 tipos de evento conhecidos (`eventTypes.ts`) pra manter o eixo estável entre períodos, e sempre tem uma tabela (`<details>`) como fallback de acessibilidade. `metricsApi.ts` cobre os dois endpoints (`GET /v1/agents/{id}/metrics`, `GET /v1/tenants/me/metrics}`). **Decisão de biblioteca**: Recharts. 11 novos testes (zero-fill, UTC do seletor de período, tabela, troca de agente, troca de preset refletindo no range da query, erro). **Achado não bloqueante**: bundle de produção saltou de ~110KB pra ~230KB gzip com o Recharts — aceitável agora, code-splitting por rota é a saída se continuar crescendo, não antecipado. `npm run build`/`test`/`lint` passando (61 testes). |
