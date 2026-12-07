@@ -55,9 +55,9 @@
   refresh** — ao expirar, o único caminho é re-login.
 - Claims do token: `tenant_id`, `role` (ver `JwtService.java` do
   backend) — úteis pra UI decidir o que mostrar sem round-trip.
-- Guardar o JWT em memória (contexto React); avaliar `sessionStorage`
-  só pra sobreviver reload de página — evitar `localStorage` puro por
-  risco de XSS (decisão a confirmar com o time ao implementar o F1).
+- JWT guardado em memória (contexto React) + `sessionStorage` só pra
+  sobreviver reload de página — evitar `localStorage` puro por risco
+  de XSS. Implementado no `AuthProvider` (`feature/auth-context`).
 - Toda chamada autenticada manda `Authorization: Bearer <jwt>`.
 - `401` em qualquer chamada → limpar sessão e redirecionar pro login
   (sem tentativa de refresh — não existe no backend).
@@ -97,8 +97,13 @@
       `setAuthToken` (a ser chamado pelo `AuthProvider` do próximo
       item), tratamento central de `401` via `setUnauthorizedHandler`
       (idem) — `feature/http-api-client`.
-- [ ] Contexto de autenticação (`AuthProvider`) guardando
-      `{ token, tenantId, role }` decodificado do JWT.
+- [x] Contexto de autenticação (`AuthProvider`) guardando
+      `{ token, tenantId, role }` decodificado do JWT — token em
+      memória (estado React) + persistido em `sessionStorage` só pra
+      sobreviver reload de página (decisão da seção "Modelo de
+      autenticação" confirmada, não mais pendente); `logout()` roda
+      automaticamente em qualquer `401` via
+      `apiClient.setUnauthorizedHandler` — `feature/auth-context`.
 - [ ] Roteamento: rotas públicas (`/login`, `/registro`) e protegidas
       (layout autenticado).
 - [x] Decisão registrada: TypeScript + TanStack Query/Router (ver
@@ -222,3 +227,4 @@ Cobre `POST /v1/agents/{id}/channels/whatsapp-cloud`.
 | 2026-12-06 | Roadmap inicial criado, mapeando os recursos de M1–M3 + pré-requisitos de frontend do `blobfish-api` (85 testes, todos os marcos completos) pros marcos F0–F6 acima. |
 | 2026-12-07 | `feature/vite-react-ts-scaffold` — primeiro item do F0: repositório próprio criado e publicado em `blobfish-ui` (branches `master`/`develop`, mesma convenção dos repos irmãos). Scaffold Vite + React + TypeScript via `create-vite`, com Tailwind CSS v4 (`@tailwindcss/vite`), TanStack Query + Router (árvore de rotas por código, só uma rota placeholder por ora), Vitest + React Testing Library (1 teste de fumaça passando) e oxlint + Prettier. Decisões de TypeScript/data-fetching/roteamento/estilo/teste registradas em "Decisões já tomadas". `npm run build`, `npm run test`, `npm run lint` e `npm run dev` verificados manualmente (HTML servido, classes Tailwind geradas, módulos TanStack carregando). |
 | 2026-12-07 | `feature/http-api-client` — segundo item do F0: `src/lib/apiClient.ts` (`get`/`post`/`put`/`delete` sobre `fetch`), base URL via `VITE_API_BASE_URL` (default de dev, `.env.example` adicionado), `setAuthToken`/`setUnauthorizedHandler` como pontos de extensão pro `AuthProvider` do próximo item. Achado registrado acima: `blobfish-api` não tem corpo de erro uniforme entre os status codes — `apiClient` já é defensivo quanto a isso (JSON → texto puro → `statusText`). 11 testes (Vitest, `fetch` mockado) cobrindo sucesso, header de autenticação, corpo vazio (204), os três formatos de erro, e o disparo do handler de `401`. `npm run build`/`test`/`lint`/`format:check` passando. |
+| 2026-12-07 | `feature/auth-context` — terceiro item do F0: `AuthProvider`/`useAuth` (`src/auth/`) guardam `{ token, tenantId, role }` decodificados do JWT (`decodeJwt`, sem lib externa — payload decodificado via `atob`/`TextDecoder`, sem verificar assinatura, não é papel do cliente). Token em estado React + `sessionStorage` (decisão de "Modelo de autenticação" confirmada, não mais pendente); `logout()` dispara automaticamente em qualquer `401` (registrado em `apiClient.setUnauthorizedHandler`). Separado em `auth-context.ts` (contexto/tipos) + `AuthContext.tsx` (só o componente) + `useAuth.ts` (só o hook) pra satisfazer a regra `react/only-export-components` do oxlint (fast refresh). 6 novos testes (`renderHook`): estado inicial, decodificação no login, persistência entre remounts via `sessionStorage`, token corrompido no storage não quebra a app, logout remove o header `Authorization`, `401` desloga automaticamente. `npm run build`/`test`/`lint` passando (17 testes no total). |
