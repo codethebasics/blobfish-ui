@@ -35,8 +35,15 @@ export function EvolutionChannelPanel({
     queryKey: ['evolution-status', agentId],
     queryFn: () => getEvolutionStatus(agentId),
     retry: false,
+    // query.state.data fica com o ultimo valor bem-sucedido mesmo depois
+    // de um erro (comportamento padrao do TanStack Query - erro nao limpa
+    // data) - sem checar status === 'error' aqui, um 422 depois de
+    // desconectar (pareamento removido) nunca para o polling, porque o
+    // 'CONNECTING'/'CLOSE' antigo continua parecendo valido pra sempre.
     refetchInterval: (query) =>
-      query.state.data && query.state.data.connectionState !== 'OPEN' ? POLL_INTERVAL_MS : false,
+      query.state.status !== 'error' && query.state.data && query.state.data.connectionState !== 'OPEN'
+        ? POLL_INTERVAL_MS
+        : false,
   })
 
   const startMutation = useMutation({
@@ -134,7 +141,7 @@ export function EvolutionChannelPanel({
         </div>
       )}
 
-      {provisioned && status && status.connectionState !== 'OPEN' && (
+      {provisioned && !pairingNotStarted && status && status.connectionState !== 'OPEN' && (
         <div className="space-y-3">
           {qrCodeBase64 ? (
             <>
@@ -155,7 +162,7 @@ export function EvolutionChannelPanel({
         </div>
       )}
 
-      {provisioned && status && status.connectionState === 'OPEN' && (
+      {provisioned && !pairingNotStarted && status && status.connectionState === 'OPEN' && (
         <div className="space-y-3">
           <p className="text-sm text-emerald-400">Conectado.</p>
           {disconnectControls}

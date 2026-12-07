@@ -128,6 +128,54 @@ describe('EvolutionChannelPanel', () => {
     )
   })
 
+  it('stops polling the status after disconnecting a pairing that never reached OPEN', async () => {
+    const user = userEvent.setup()
+    let started = false
+    let disconnected = false
+    let getCallsAfterDisconnect = 0
+    vi.mocked(fetch).mockImplementation((_url, init) => {
+      if (init?.method === 'POST') {
+        started = true
+        return Promise.resolve(jsonResponse({ instance_name: 'a1', qr_code_base64: 'abc123' }, 201))
+      }
+      if (init?.method === 'DELETE') {
+        disconnected = true
+        return Promise.resolve(new Response(null, { status: 204 }))
+      }
+      // GET: nunca chega a OPEN (QR nunca escaneado) - 422 antes de iniciar
+      // e de novo depois de desconectar, CONNECTING so enquanto pareando.
+      if (disconnected) {
+        getCallsAfterDisconnect += 1
+        return Promise.resolve(new Response('pareamento nao iniciado', { status: 422 }))
+      }
+      if (!started) {
+        return Promise.resolve(new Response('pareamento nao iniciado', { status: 422 }))
+      }
+      return Promise.resolve(jsonResponse({ connection_state: 'CONNECTING', channel_enabled: false }))
+    })
+
+    renderPanel(true)
+
+    await user.click(await screen.findByRole('button', { name: 'Conectar WhatsApp (Evolution)' }))
+    await screen.findByAltText('QR code para parear o WhatsApp')
+
+    await user.click(screen.getByRole('button', { name: 'Desconectar' }))
+    await user.click(screen.getByRole('button', { name: 'Sim, desconectar' }))
+
+    expect(
+      await screen.findByRole('button', { name: 'Conectar WhatsApp (Evolution)' }),
+    ).toBeInTheDocument()
+
+    const callsRightAfterDisconnect = getCallsAfterDisconnect
+    expect(callsRightAfterDisconnect).toBeGreaterThan(0)
+
+    // POLL_INTERVAL_MS e 3000 - espera mais que isso pra provar que o
+    // polling realmente parou, nao so que ainda nao disparou de novo.
+    await new Promise((resolve) => setTimeout(resolve, 4000))
+
+    expect(getCallsAfterDisconnect).toBe(callsRightAfterDisconnect)
+  }, 10000)
+
   it('disconnects after confirming and goes back to the connect button', async () => {
     const user = userEvent.setup()
     let disconnected = false
