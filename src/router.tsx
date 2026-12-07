@@ -8,6 +8,7 @@ import {
 import type { AuthContextValue } from './auth/auth-context'
 import { Placeholder } from './components/Placeholder'
 import { AuthenticatedLayout } from './layouts/AuthenticatedLayout'
+import { AgentsListPage } from './pages/AgentsListPage'
 import { LoginPage } from './pages/LoginPage'
 import { RegisterPage } from './pages/RegisterPage'
 
@@ -51,7 +52,7 @@ const dashboardRoute = createRoute({
 const agentsRoute = createRoute({
   getParentRoute: () => authenticatedLayoutRoute,
   path: '/agentes',
-  component: () => <Placeholder title="Agentes" />,
+  component: AgentsListPage,
 })
 
 const metricsRoute = createRoute({

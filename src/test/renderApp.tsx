@@ -22,8 +22,12 @@ function Root({ initialPath }: { initialPath: string }) {
 
 /** Monta a arvore real (AuthProvider + router de verdade) pra testes end-to-end de UI. */
 export function renderApp(initialPath: string) {
+  // retry:false - sem isso, uma resposta de erro mockada tenta de novo (retry
+  // padrao do TanStack Query) e o teste nao ve o estado de erro a tempo.
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+
   return render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <Root initialPath={initialPath} />
       </AuthProvider>
