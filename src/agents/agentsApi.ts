@@ -38,3 +38,19 @@ export function listAgents(): Promise<Agent[]> {
 export function getAgent(id: string): Promise<Agent> {
   return apiClient.get<AgentResponseDto>(`/v1/agents/${id}`).then(fromDto)
 }
+
+export interface RegisterAgentInput {
+  name: string
+  baseUrl: string
+  apiKeyBailey: string
+}
+
+export function registerAgent(input: RegisterAgentInput): Promise<Agent> {
+  return apiClient
+    .post<AgentResponseDto>('/v1/agents', {
+      name: input.name,
+      base_url: input.baseUrl,
+      api_key_bailey: input.apiKeyBailey,
+    })
+    .then(fromDto)
+}
