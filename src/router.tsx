@@ -1,24 +1,64 @@
-import { createRootRoute, createRoute, createRouter, Outlet } from '@tanstack/react-router'
+import {
+  createRootRouteWithContext,
+  createRoute,
+  createRouter,
+  Outlet,
+  redirect,
+} from '@tanstack/react-router'
+import type { AuthContextValue } from './auth/auth-context'
+import { Placeholder } from './components/Placeholder'
 
-const rootRoute = createRootRoute({
+interface RouterContext {
+  auth: AuthContextValue
+}
+
+const rootRoute = createRootRouteWithContext<RouterContext>()({
   component: () => <Outlet />,
 })
 
-const indexRoute = createRoute({
+const loginRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: '/',
-  component: function Index() {
-    return (
-      <main className="flex min-h-screen items-center justify-center bg-slate-950 text-slate-100">
-        <h1 className="text-3xl font-semibold">Blobfish</h1>
-      </main>
-    )
-  },
+  path: '/login',
+  component: () => <Placeholder title="Entrar" />,
 })
 
-export const routeTree = rootRoute.addChildren([indexRoute])
+const registerRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/registro',
+  component: () => <Placeholder title="Criar conta" />,
+})
 
-export const router = createRouter({ routeTree })
+const authenticatedLayoutRoute = createRoute({
+  id: '_authenticated',
+  getParentRoute: () => rootRoute,
+  beforeLoad: ({ context }) => {
+    if (!context.auth.isAuthenticated) {
+      throw redirect({ to: '/login' })
+    }
+  },
+  component: () => <Outlet />,
+})
+
+const dashboardRoute = createRoute({
+  getParentRoute: () => authenticatedLayoutRoute,
+  path: '/',
+  component: () => <Placeholder title="Blobfish" />,
+})
+
+export const routeTree = rootRoute.addChildren([
+  authenticatedLayoutRoute.addChildren([dashboardRoute]),
+  loginRoute,
+  registerRoute,
+])
+
+export const router = createRouter({
+  routeTree,
+  context: {
+    // Preenchido de verdade pelo `context` prop do RouterProvider em
+    // main.tsx, a cada render, com o AuthContextValue atual.
+    auth: undefined as unknown as AuthContextValue,
+  },
+})
 
 declare module '@tanstack/react-router' {
   interface Register {
