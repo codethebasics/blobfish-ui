@@ -8,6 +8,7 @@ import {
 import type { AuthContextValue } from './auth/auth-context'
 import { Placeholder } from './components/Placeholder'
 import { AuthenticatedLayout } from './layouts/AuthenticatedLayout'
+import { AgentDetailPage } from './pages/AgentDetailPage'
 import { AgentsListPage } from './pages/AgentsListPage'
 import { LoginPage } from './pages/LoginPage'
 import { RegisterAgentPage } from './pages/RegisterAgentPage'
@@ -62,6 +63,12 @@ const newAgentRoute = createRoute({
   component: RegisterAgentPage,
 })
 
+const agentDetailRoute = createRoute({
+  getParentRoute: () => authenticatedLayoutRoute,
+  path: '/agentes/$agentId',
+  component: AgentDetailPage,
+})
+
 const metricsRoute = createRoute({
   getParentRoute: () => authenticatedLayoutRoute,
   path: '/metricas',
@@ -69,7 +76,13 @@ const metricsRoute = createRoute({
 })
 
 export const routeTree = rootRoute.addChildren([
-  authenticatedLayoutRoute.addChildren([dashboardRoute, agentsRoute, newAgentRoute, metricsRoute]),
+  authenticatedLayoutRoute.addChildren([
+    dashboardRoute,
+    agentsRoute,
+    newAgentRoute,
+    agentDetailRoute,
+    metricsRoute,
+  ]),
   loginRoute,
   registerRoute,
 ])

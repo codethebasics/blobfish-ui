@@ -40,7 +40,13 @@ export function AgentsListPage() {
           {data.map((agent) => (
             <li key={agent.id} className="flex items-center justify-between px-4 py-3">
               <div>
-                <p className="font-medium">{agent.name}</p>
+                <Link
+                  to="/agentes/$agentId"
+                  params={{ agentId: agent.id }}
+                  className="font-medium hover:underline"
+                >
+                  {agent.name}
+                </Link>
                 <p className="text-sm text-slate-400">
                   {agent.provisioned ? 'Provisionado' : 'Registrado'}
                 </p>
