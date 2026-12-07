@@ -10,6 +10,7 @@ import { Placeholder } from './components/Placeholder'
 import { AuthenticatedLayout } from './layouts/AuthenticatedLayout'
 import { AgentsListPage } from './pages/AgentsListPage'
 import { LoginPage } from './pages/LoginPage'
+import { RegisterAgentPage } from './pages/RegisterAgentPage'
 import { RegisterPage } from './pages/RegisterPage'
 
 interface RouterContext {
@@ -55,6 +56,12 @@ const agentsRoute = createRoute({
   component: AgentsListPage,
 })
 
+const newAgentRoute = createRoute({
+  getParentRoute: () => authenticatedLayoutRoute,
+  path: '/agentes/novo',
+  component: RegisterAgentPage,
+})
+
 const metricsRoute = createRoute({
   getParentRoute: () => authenticatedLayoutRoute,
   path: '/metricas',
@@ -62,7 +69,7 @@ const metricsRoute = createRoute({
 })
 
 export const routeTree = rootRoute.addChildren([
-  authenticatedLayoutRoute.addChildren([dashboardRoute, agentsRoute, metricsRoute]),
+  authenticatedLayoutRoute.addChildren([dashboardRoute, agentsRoute, newAgentRoute, metricsRoute]),
   loginRoute,
   registerRoute,
 ])

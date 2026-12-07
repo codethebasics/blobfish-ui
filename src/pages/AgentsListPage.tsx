@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
 import { listAgents } from '../agents/agentsApi'
 
 const STATUS_LABEL: Record<string, string> = {
@@ -15,7 +16,12 @@ export function AgentsListPage() {
 
   return (
     <main className="mx-auto max-w-3xl px-6 py-8 text-slate-100">
-      <h1 className="mb-6 text-2xl font-semibold">Agentes</h1>
+      <div className="mb-6 flex items-center justify-between">
+        <h1 className="text-2xl font-semibold">Agentes</h1>
+        <Link to="/agentes/novo" className="text-sm font-medium text-sky-400 hover:underline">
+          Registrar agente existente
+        </Link>
+      </div>
 
       {isLoading && <p className="text-slate-400">Carregando agentes...</p>}
 
