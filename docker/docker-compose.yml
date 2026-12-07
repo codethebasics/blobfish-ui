@@ -1,0 +1,36 @@
+# Sobe so o frontend containerizado, pra testar a app completa (Bailey +
+# blobfish-api + blobfish-frontend) localmente antes do deploy na Vercel.
+#
+# blobfish-api NAO entra neste compose de proposito: o provisionamento
+# automatizado de agentes (BaileyProvisioner) fala com o Docker do HOST
+# via o CLI `docker`, e containerizar o proprio blobfish-api pra isso
+# tem dois problemas sem solucao simples hoje (ver docs/DOCKER_LOCAL_STACK.md):
+#   1. o path do bot.yml gerado (AgentConfigFileGenerator) precisa ser o
+#      MESMO caminho do ponto de vista do daemon Docker do host e do
+#      processo que o escreve - exige montar o mesmo diretorio do host
+#      no mesmo path dentro do container do blobfish-api;
+#   2. "http://localhost:<porta>" (URL da Bailey provisionada, calculada
+#      pelo proprio blobfish-api) e a porta livre escolhida via
+#      ServerSocket(0) só fazem sentido se blobfish-api enxergar a MESMA
+#      rede de portas do host - só garantido com --network host, que o
+#      Docker Desktop (Windows/Mac) não suporta de forma confiável.
+# Por isso blobfish-api roda nativo (fora de container) neste setup de
+# teste local, exatamente como os comentarios do proprio
+# blobfish-api/docker/docker-compose.yml já recomendam.
+#
+# Uso:
+#   docker compose -f docker/docker-compose.yml build \
+#     --build-arg VITE_API_BASE_URL=http://localhost:8090
+#   docker compose -f docker/docker-compose.yml up -d
+services:
+  frontend:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8090}
+        VITE_META_APP_ID: ${VITE_META_APP_ID:-}
+        VITE_META_CONFIG_ID: ${VITE_META_CONFIG_ID:-}
+    ports:
+      - "${FRONTEND_PORT:-5173}:80"
+    restart: unless-stopped
