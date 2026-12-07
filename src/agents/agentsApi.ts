@@ -54,3 +54,7 @@ export function registerAgent(input: RegisterAgentInput): Promise<Agent> {
     })
     .then(fromDto)
 }
+
+export function deleteAgent(id: string): Promise<void> {
+  return apiClient.delete(`/v1/agents/${id}`)
+}
