@@ -1,64 +1,37 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { createMemoryHistory, createRouter, RouterProvider } from '@tanstack/react-router'
-import { cleanup, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { AuthContextValue } from './auth/auth-context'
-import { AuthProvider } from './auth/AuthContext'
-import { routeTree } from './router'
-
-function fakeAuth(overrides: Partial<AuthContextValue> = {}): AuthContextValue {
-  return {
-    token: null,
-    tenantId: null,
-    role: null,
-    isAuthenticated: false,
-    login: vi.fn(),
-    logout: vi.fn(),
-    ...overrides,
-  }
-}
-
-function renderAt(path: string, auth: AuthContextValue) {
-  const router = createRouter({
-    routeTree,
-    history: createMemoryHistory({ initialEntries: [path] }),
-    context: { auth },
-  })
-
-  return render(
-    <QueryClientProvider client={new QueryClient()}>
-      <AuthProvider>
-        <RouterProvider router={router} context={{ auth }} />
-      </AuthProvider>
-    </QueryClientProvider>,
-  )
-}
+import { cleanup, screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { loginAs, renderApp } from './test/renderApp'
 
 describe('app routing', () => {
+  beforeEach(() => {
+    sessionStorage.clear()
+  })
+
   afterEach(() => {
     cleanup()
   })
 
   it('redirects an unauthenticated visitor from / to /login', async () => {
-    renderAt('/', fakeAuth({ isAuthenticated: false }))
+    renderApp('/')
 
     expect(await screen.findByRole('heading', { name: 'Entrar' })).toBeInTheDocument()
   })
 
   it('renders the dashboard at / for an authenticated visitor', async () => {
-    renderAt('/', fakeAuth({ isAuthenticated: true, tenantId: 'tenant-1', role: 'OPERATOR' }))
+    loginAs({ tenant_id: 'tenant-1', role: 'OPERATOR' })
+    renderApp('/')
 
-    expect(await screen.findByText('Blobfish')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Blobfish' })).toBeInTheDocument()
   })
 
   it('renders the login page at /login without requiring auth', async () => {
-    renderAt('/login', fakeAuth({ isAuthenticated: false }))
+    renderApp('/login')
 
     expect(await screen.findByRole('heading', { name: 'Entrar' })).toBeInTheDocument()
   })
 
   it('renders the registration page at /registro without requiring auth', async () => {
-    renderAt('/registro', fakeAuth({ isAuthenticated: false }))
+    renderApp('/registro')
 
     expect(await screen.findByRole('heading', { name: 'Criar conta' })).toBeInTheDocument()
   })

@@ -1,35 +1,9 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { createMemoryHistory, createRouter, RouterProvider } from '@tanstack/react-router'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { AuthProvider } from '../auth/AuthContext'
-import { useAuth } from '../auth/useAuth'
-import { routeTree } from '../router'
+import { STORAGE_KEY } from '../auth/auth-context'
+import { renderApp } from '../test/renderApp'
 import { fakeJwt } from '../test/fakeJwt'
-
-function Root({ initialPath }: { initialPath: string }) {
-  const auth = useAuth()
-  const [router] = useState(() =>
-    createRouter({
-      routeTree,
-      history: createMemoryHistory({ initialEntries: [initialPath] }),
-      context: { auth },
-    }),
-  )
-  return <RouterProvider router={router} context={{ auth }} />
-}
-
-function renderApp(initialPath: string) {
-  return render(
-    <QueryClientProvider client={new QueryClient()}>
-      <AuthProvider>
-        <Root initialPath={initialPath} />
-      </AuthProvider>
-    </QueryClientProvider>,
-  )
-}
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -64,8 +38,8 @@ describe('RegisterPage', () => {
     renderApp('/registro')
     await fillForm(user, 'segredo123')
 
-    expect(await screen.findByText('Blobfish')).toBeInTheDocument()
-    expect(sessionStorage.getItem('blobfish.auth.token')).toBe(token)
+    expect(await screen.findByRole('heading', { name: 'Blobfish' })).toBeInTheDocument()
+    expect(sessionStorage.getItem(STORAGE_KEY)).toBe(token)
 
     const [, init] = vi.mocked(fetch).mock.calls[0]
     expect(init?.body).toBe(
@@ -87,7 +61,7 @@ describe('RegisterPage', () => {
     await fillForm(user, 'segredo123')
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Esse email ja esta cadastrado')
-    expect(sessionStorage.getItem('blobfish.auth.token')).toBeNull()
+    expect(sessionStorage.getItem(STORAGE_KEY)).toBeNull()
   })
 
   it('validates the minimum password length on the client, without calling the backend', async () => {
