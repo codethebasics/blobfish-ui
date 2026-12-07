@@ -11,6 +11,7 @@ import { AuthenticatedLayout } from './layouts/AuthenticatedLayout'
 import { AgentDetailPage } from './pages/AgentDetailPage'
 import { AgentsListPage } from './pages/AgentsListPage'
 import { LoginPage } from './pages/LoginPage'
+import { MetricsPage } from './pages/MetricsPage'
 import { ProvisionAgentPage } from './pages/ProvisionAgentPage'
 import { RegisterAgentPage } from './pages/RegisterAgentPage'
 import { RegisterPage } from './pages/RegisterPage'
@@ -79,7 +80,7 @@ const agentDetailRoute = createRoute({
 const metricsRoute = createRoute({
   getParentRoute: () => authenticatedLayoutRoute,
   path: '/metricas',
-  component: () => <Placeholder title="Métricas" />,
+  component: MetricsPage,
 })
 
 export const routeTree = rootRoute.addChildren([
