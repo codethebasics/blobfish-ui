@@ -1,0 +1,40 @@
+import { apiClient } from '../lib/apiClient'
+
+export type AgentStatus = 'PENDING' | 'CONNECTED' | 'FAILED'
+
+export interface Agent {
+  id: string
+  name: string
+  baseUrl: string
+  status: AgentStatus
+  provisioned: boolean
+  createdAt: string
+}
+
+interface AgentResponseDto {
+  id: string
+  name: string
+  base_url: string
+  status: string
+  provisioned: boolean
+  created_at: string
+}
+
+function fromDto(dto: AgentResponseDto): Agent {
+  return {
+    id: dto.id,
+    name: dto.name,
+    baseUrl: dto.base_url,
+    status: dto.status as AgentStatus,
+    provisioned: dto.provisioned,
+    createdAt: dto.created_at,
+  }
+}
+
+export function listAgents(): Promise<Agent[]> {
+  return apiClient.get<AgentResponseDto[]>('/v1/agents').then((dtos) => dtos.map(fromDto))
+}
+
+export function getAgent(id: string): Promise<Agent> {
+  return apiClient.get<AgentResponseDto>(`/v1/agents/${id}`).then(fromDto)
+}
