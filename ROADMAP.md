@@ -339,17 +339,43 @@ item.
 
 Cobre `POST /v1/agents/{id}/channels/whatsapp-cloud`.
 
-- [ ] Integrar o SDK JS da Meta (Embedded Signup) — botão "Conectar
+- [x] Integrar o SDK JS da Meta (Embedded Signup) — botão "Conectar
       WhatsApp Cloud", captura do evento `WA_EMBEDDED_SIGNUP` (devolve
       `code`, `phone_number_id`, `waba_id` direto no frontend — não é
-      descoberto pelo backend via Graph API).
-- [ ] `POST` desses três valores pro backend — conclusão é síncrona
-      (sem polling, diferente do Evolution).
-- [ ] Tratar `422`/`409` (agente não provisionado / número já
-      conectado).
-- [ ] Pré-requisito a resolver no F0/F5: de onde o frontend lê o App
+      descoberto pelo backend via Graph API) — `metaEmbeddedSignup.ts`.
+      Shape do evento conferido contra a documentação oficial da Meta
+      (mesmo padrão do `MetaGraphClient` no backend) antes de
+      implementar; o parser aceita `event.data` tanto como objeto
+      quanto como string JSON (a doc mostra objeto, mas versões
+      diferentes do SDK já mandaram string).
+- [x] `POST` desses três valores pro backend — conclusão é síncrona
+      (sem polling, diferente do Evolution) — `whatsappCloudApi.ts`,
+      botão na tela de detalhe invalida a query do agente no sucesso
+      (o agente recarregado já mostra "Conectado.").
+- [x] Tratar `422`/`409` (agente não provisionado / número já
+      conectado) — `422` reaproveita a mensagem do backend, `409` tem
+      mensagem própria ("Esse número já está conectado a outro
+      agente.").
+- [x] Pré-requisito a resolver no F0/F5: de onde o frontend lê o App
       ID público da Meta pra carregar o SDK (env própria do frontend —
-      o `app-secret` do backend nunca deve ser exposto aqui).
+      o `app-secret` do backend nunca deve ser exposto aqui) —
+      `VITE_META_APP_ID`. **Achado**: o `FB.login()` do Embedded
+      Signup também exige um `config_id` separado (de uma configuração
+      "Facebook Login for Business" no painel da Meta, não só o App
+      ID) — o roadmap original não previa isso; adicionado
+      `VITE_META_CONFIG_ID` junto.
+
+**Achado — gap no backend, corrigido lá antes de consumir aqui**: o
+`WhatsAppChannelController` só tem `POST`, sem nenhum jeito de
+consultar depois se o canal já está conectado (diferente do
+Evolution, que tem `GET` dedicado). Em vez de criar um endpoint de
+status só pra isso, o `blobfish-api` passou a expor
+`whatsapp_channel_enabled` em `AgentResponse` — a tela de detalhe já
+carrega o agente numa chamada só, não precisava de mais uma
+(`feature/agent-response-whatsapp-channel-enabled` lá).
+
+**F5 completo.** `npm run build`/`test`/`lint` passando (82 testes).
+Próximo marco: F6 (transversais/polish) — último antes do deploy.
 
 ## F6 — Transversais / polish
 
@@ -391,3 +417,4 @@ Cobre `POST /v1/agents/{id}/channels/whatsapp-cloud`.
 | 2026-12-07 | `feature/provision-agent-page` — os três itens do F3 entregues juntos (justificativa na seção acima) — **F3 completo**. `ProvisionAgentPage.tsx` em `/agentes/criar` (`agentsApi.provisionAgent`): nome + chaves Anthropic/OpenAI (`type="password"`, nunca reexibidas), mensagem de loading explícita durante a chamada síncrona longa (sobe container + healthcheck + smoke test), `422`/`502` reaproveitam a mensagem literal do backend (mesmo padrão já estabelecido). Estado `FAILED` tratado na tela de detalhe (F2): badge vermelho + nota explicando que a instância existe mas o smoke test falhou, com o botão "Remover agente" (já existente) como a ação de "remover e tentar de novo". Extraído `agentStatus.ts` (label + classe de cor por status) compartilhado entre `AgentsListPage` e `AgentDetailPage`, eliminando duplicação do mapeamento que já existia nas duas. **Achado de teste**: `mockResolvedValue` reutiliza a mesma instância de `Response` entre chamadas — como o fluxo agora dispara duas chamadas em sequência (o `POST` de provisionar e o `GET` da tela de detalhe que ele abre), a segunda tentativa de ler o corpo falhava ("body already read"); trocado por `mockImplementation` retornando um `Response` novo por chamada. 5 novos testes (loading realista, sucesso `CONNECTED`, `FAILED` distinto com a ação de remoção disponível, erro `502`, link de entrada a partir da lista). `npm run build`/`test`/`lint` passando (48 testes). |
 | 2026-12-07 | `feature/metrics-dashboard` — os quatro itens do F4 entregues juntos (seletor de período, dashboard por agente, dashboard agregado e a skill `dataviz` são o mesmo componente visto de ângulos diferentes) — **F4 completo**. Carregada a skill `dataviz` antes do primeiro gráfico (`choosing-a-form.md`/`color-formula.md`): job é "magnitude por categoria nominal, 1 série" → barras horizontais, mesmo hue (slot 1 azul, passo dark `#3987e5`) em todas as barras, sem legenda; specs de marca (barra ≤24px, ponta 4px só no lado do valor, grade hairline só vertical, tooltip por barra). Contraste do azul contra `bg-slate-900`/`-950` checado com `scripts/validate_palette.js` da skill (4.9:1 / 5.5:1). `MetricsPage.tsx` em `/metricas` substitui o placeholder: `DateRangePicker` (presets 7/30/90 dias + período customizado, UTC de propósito) + seletor "todos os agentes vs. um agente" escopando o mesmo `EventCountsChart.tsx`, que zero-enche os 6 tipos de evento conhecidos (`eventTypes.ts`) pra manter o eixo estável entre períodos, e sempre tem uma tabela (`<details>`) como fallback de acessibilidade. `metricsApi.ts` cobre os dois endpoints (`GET /v1/agents/{id}/metrics`, `GET /v1/tenants/me/metrics}`). **Decisão de biblioteca**: Recharts. 11 novos testes (zero-fill, UTC do seletor de período, tabela, troca de agente, troca de preset refletindo no range da query, erro). **Achado não bloqueante**: bundle de produção saltou de ~110KB pra ~230KB gzip com o Recharts — aceitável agora, code-splitting por rota é a saída se continuar crescendo, não antecipado. `npm run build`/`test`/`lint` passando (61 testes). |
 | 2026-12-07 | `feature/evolution-channel` — os quatro itens da subseção Evolution do F5 entregues juntos (mesmo fluxo de UI, inseparáveis — mesmo critério do F1/F3). `EvolutionChannelPanel.tsx` numa nova seção "Canais" em `AgentDetailPage`: desabilitado com nota explicativa se `!provisioned`; "Conectar WhatsApp (Evolution)" inicia o pareamento (`POST`) e guarda o QR em estado local; `useQuery` com `refetchInterval` condicional faz o polling do `GET` a cada 3s até `OPEN`, parando sozinho depois; "Desconectar" (`DELETE`) com confirmação inline (mesmo padrão da remoção de agente). **Achado — limitação do backend, documentada, não corrigida aqui**: o `qr_code_base64` só vem uma vez, no `POST` — não tem como redescobrir depois de um reload, tratado com mensagem explícita em vez de tela quebrada. `evolutionApi.ts` inclui `toQrCodeDataUri` pra normalizar o prefixo `data:` URI (a Evolution às vezes devolve com, às vezes sem). 5 novos testes no painel (desabilitado sem provisionamento, QR → polling → `OPEN` de ponta a ponta, mensagem de limitação de reload, confirmação/cancelamento de desconexão, desconexão completa) + 1 teste de integração na tela de detalhe. `npm run build`/`test`/`lint` passando (67 testes). |
+| 2026-12-07 | `feature/whatsapp-cloud-channel` (+ `feature/agent-response-whatsapp-channel-enabled` no `blobfish-api`) — os quatro itens da subseção WhatsApp Cloud do F5 entregues juntos — **F5 completo**. `metaEmbeddedSignup.ts`: shape dos eventos `WA_EMBEDDED_SIGNUP` (`FINISH`/`CANCEL`/`ERROR`) conferido contra a documentação oficial da Meta antes de implementar (mesmo padrão do `MetaGraphClient` no backend); combina dois canais assíncronos independentes (o `code` do callback do `FB.login`, `phone_number_id`/`waba_id` do evento `message`) que chegam em qualquer ordem. **Achado**: o roadmap original só previa `VITE_META_APP_ID`, mas o `FB.login()` também exige um `config_id` de uma configuração "Facebook Login for Business" separada — adicionado `VITE_META_CONFIG_ID`. `WhatsAppCloudChannelPanel.tsx` na seção "Canais": `422`/`409` tratados, sucesso invalida a query do agente (sem precisar de polling, diferente do Evolution). **Achado — gap no backend, corrigido lá antes de consumir aqui**: `WhatsAppChannelController` só tem `POST`, sem jeito de consultar status depois — `blobfish-api` passou a expor `whatsapp_channel_enabled` em `AgentResponse` em vez de criar um endpoint novo. **Achado de teste, o mais sutil da sessão**: um teste que nunca resolve nem rejeita sua própria promise deixa um listener de `message` pendurado no `window` (compartilhado entre testes do mesmo arquivo); um teste *seguinte* que despacha uma mensagem de erro aciona esse listener órfão e rejeita uma promise sem handler nenhum — "unhandled rejection" que fazia o `vitest run` sair com código 1 mesmo com todos os testes individualmente verdes. Corrigido com um `.catch(() => {})` de guarda nesse teste, não com contagem de ticks (tentativa inicial, não resolvia). 8 novos testes em `metaEmbeddedSignup` (parsing dos três eventos, resolução com os dois canais em qualquer ordem, cancelamento, erro) + 7 em `WhatsAppCloudChannelPanel`. `npm run build`/`test`/`lint` passando (82 testes, exit 0 limpo). |
