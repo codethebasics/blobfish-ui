@@ -41,6 +41,25 @@ describe('EvolutionChannelPanel', () => {
     ).not.toBeInTheDocument()
   })
 
+  it('shows a loading message while the initial status check is in flight', async () => {
+    let resolveStatus!: (response: Response) => void
+    vi.mocked(fetch).mockImplementation(
+      () =>
+        new Promise<Response>((resolve) => {
+          resolveStatus = resolve
+        }),
+    )
+
+    renderPanel(true)
+
+    expect(await screen.findByText('Verificando status da conexão...')).toBeInTheDocument()
+
+    resolveStatus(new Response('pareamento nao iniciado', { status: 422 }))
+    expect(
+      await screen.findByRole('button', { name: 'Conectar WhatsApp (Evolution)' }),
+    ).toBeInTheDocument()
+  })
+
   it('shows the QR code after starting pairing, then "Conectado." once the status flips to OPEN', async () => {
     const user = userEvent.setup()
     let statusCall = 0

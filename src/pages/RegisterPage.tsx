@@ -5,23 +5,11 @@ import { flushSync } from 'react-dom'
 import { register } from '../auth/authApi'
 import { useAuth } from '../auth/useAuth'
 import { Button } from '../components/Button'
+import { ErrorMessage } from '../components/ErrorMessage'
 import { TextField } from '../components/form/TextField'
-import { ApiError } from '../lib/apiClient'
+import { getErrorMessage } from '../lib/errorMessage'
 
 const MIN_PASSWORD_LENGTH = 8
-
-function registerErrorMessage(error: unknown): string {
-  if (error instanceof ApiError) {
-    if (error.status === 409) {
-      // Mensagem do backend (EmailAlreadyRegisteredException) ja e uma frase pronta.
-      return error.message
-    }
-    if (error.status === 400) {
-      return 'Dados inválidos. Verifique o nome da empresa, e-mail e senha.'
-    }
-  }
-  return 'Não foi possível criar a conta. Tente novamente em instantes.'
-}
 
 export function RegisterPage() {
   const [tenantName, setTenantName] = useState('')
@@ -54,7 +42,13 @@ export function RegisterPage() {
   }
 
   const errorMessage =
-    validationError ?? (mutation.isError ? registerErrorMessage(mutation.error) : null)
+    validationError ??
+    (mutation.isError
+      ? getErrorMessage(mutation.error, {
+          overrides: { 400: 'Dados inválidos. Verifique o nome da empresa, e-mail e senha.' },
+          fallback: 'Não foi possível criar a conta. Tente novamente em instantes.',
+        })
+      : null)
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-slate-950 px-4 text-slate-100">
@@ -89,11 +83,7 @@ export function RegisterPage() {
           value={password}
           onChange={(event) => setPassword(event.target.value)}
         />
-        {errorMessage && (
-          <p role="alert" className="text-sm text-red-400">
-            {errorMessage}
-          </p>
-        )}
+        {errorMessage && <ErrorMessage>{errorMessage}</ErrorMessage>}
         <Button type="submit" className="w-full" disabled={mutation.isPending}>
           {mutation.isPending ? 'Criando conta...' : 'Criar conta'}
         </Button>

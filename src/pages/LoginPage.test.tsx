@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderApp } from '../test/renderApp'
 import { fakeJwt } from '../test/fakeJwt'
 import { STORAGE_KEY } from '../auth/auth-context'
+import { markSessionExpired } from '../auth/sessionExpiredFlag'
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -54,6 +55,21 @@ describe('LoginPage', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('E-mail ou senha incorretos.')
     expect(screen.getByRole('button', { name: 'Entrar' })).toBeInTheDocument()
     expect(sessionStorage.getItem(STORAGE_KEY)).toBeNull()
+  })
+
+  it('shows a session-expired notice once, when redirected here by an automatic 401 logout', async () => {
+    markSessionExpired()
+
+    renderApp('/login')
+
+    expect(await screen.findByText('Sua sessão expirou. Entre novamente.')).toBeInTheDocument()
+  })
+
+  it('does not show the session-expired notice on an ordinary visit to /login', async () => {
+    renderApp('/login')
+
+    await screen.findByRole('heading', { name: 'Entrar' })
+    expect(screen.queryByText('Sua sessão expirou. Entre novamente.')).not.toBeInTheDocument()
   })
 
   it('links to the registration page', async () => {

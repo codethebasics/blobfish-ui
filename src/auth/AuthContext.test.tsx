@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { apiClient } from '../lib/apiClient'
 import { fakeJwt } from '../test/fakeJwt'
 import { STORAGE_KEY } from './auth-context'
+import { consumeSessionExpiredFlag } from './sessionExpiredFlag'
 import { AuthProvider } from './AuthContext'
 import { useAuth } from './useAuth'
 
@@ -87,6 +88,19 @@ describe('AuthProvider', () => {
     expect(headers.has('Authorization')).toBe(false)
   })
 
+  it('does not set the session-expired flag on a manual logout', () => {
+    const { result } = renderHook(() => useAuth(), { wrapper })
+
+    act(() => {
+      result.current.login(fakeJwt({ tenant_id: 'tenant-1', role: 'OPERATOR' }))
+    })
+    act(() => {
+      result.current.logout()
+    })
+
+    expect(consumeSessionExpiredFlag()).toBe(false)
+  })
+
   it('logs out automatically when apiClient reports a 401', async () => {
     vi.mocked(fetch).mockResolvedValue(new Response(null, { status: 401 }))
     const { result } = renderHook(() => useAuth(), { wrapper })
@@ -100,5 +114,20 @@ describe('AuthProvider', () => {
     })
 
     expect(result.current.isAuthenticated).toBe(false)
+  })
+
+  it('sets the session-expired flag when the automatic 401 logout happens (unlike manual logout)', async () => {
+    vi.mocked(fetch).mockResolvedValue(new Response(null, { status: 401 }))
+    const { result } = renderHook(() => useAuth(), { wrapper })
+
+    act(() => {
+      result.current.login(fakeJwt({ tenant_id: 'tenant-1', role: 'OPERATOR' }))
+    })
+
+    await act(async () => {
+      await apiClient.get('/v1/agents').catch(() => {})
+    })
+
+    expect(consumeSessionExpiredFlag()).toBe(true)
   })
 })

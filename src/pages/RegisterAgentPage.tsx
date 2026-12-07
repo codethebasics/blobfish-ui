@@ -3,22 +3,9 @@ import { useNavigate } from '@tanstack/react-router'
 import { useState, type FormEvent } from 'react'
 import { registerAgent } from '../agents/agentsApi'
 import { Button } from '../components/Button'
+import { ErrorMessage } from '../components/ErrorMessage'
 import { TextField } from '../components/form/TextField'
-import { ApiError } from '../lib/apiClient'
-
-function registerAgentErrorMessage(error: unknown): string {
-  if (error instanceof ApiError) {
-    // 422 (escopo insuficiente da api_key_bailey) e 502 (Bailey fora do ar/
-    // recusou) ja vem com mensagem especifica em texto puro do backend.
-    if (error.status === 422 || error.status === 502) {
-      return error.message
-    }
-    if (error.status === 400) {
-      return 'Dados inválidos. Verifique o nome, a URL e a chave de API.'
-    }
-  }
-  return 'Não foi possível registrar o agente. Tente novamente em instantes.'
-}
+import { getErrorMessage } from '../lib/errorMessage'
 
 export function RegisterAgentPage() {
   const [name, setName] = useState('')
@@ -70,9 +57,12 @@ export function RegisterAgentPage() {
           onChange={(event) => setApiKeyBailey(event.target.value)}
         />
         {mutation.isError && (
-          <p role="alert" className="text-sm text-red-400">
-            {registerAgentErrorMessage(mutation.error)}
-          </p>
+          <ErrorMessage>
+            {getErrorMessage(mutation.error, {
+              overrides: { 400: 'Dados inválidos. Verifique o nome, a URL e a chave de API.' },
+              fallback: 'Não foi possível registrar o agente. Tente novamente em instantes.',
+            })}
+          </ErrorMessage>
         )}
         <Button type="submit" className="w-full" disabled={mutation.isPending}>
           {mutation.isPending ? 'Registrando...' : 'Registrar agente'}

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import { setAuthToken, setUnauthorizedHandler } from '../lib/apiClient'
 import { AuthContext, STORAGE_KEY, type AuthContextValue, type AuthState } from './auth-context'
 import { decodeJwt } from './jwt'
+import { markSessionExpired } from './sessionExpiredFlag'
 
 interface AuthClaims {
   tenant_id: string
@@ -38,7 +39,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   useEffect(() => {
-    setUnauthorizedHandler(logout)
+    // Distinto do "Sair" manual: so aqui marcamos a flag, pra LoginPage saber
+    // mostrar "sua sessao expirou" em vez de nada (gap do F0/F1, fechado no F6).
+    function onUnauthorized() {
+      markSessionExpired()
+      logout()
+    }
+    setUnauthorizedHandler(onUnauthorized)
     return () => setUnauthorizedHandler(null)
   }, [logout])
 
