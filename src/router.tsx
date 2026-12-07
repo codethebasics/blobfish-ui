@@ -8,6 +8,7 @@ import {
 import type { AuthContextValue } from './auth/auth-context'
 import { Placeholder } from './components/Placeholder'
 import { LoginPage } from './pages/LoginPage'
+import { RegisterPage } from './pages/RegisterPage'
 
 interface RouterContext {
   auth: AuthContextValue
@@ -26,7 +27,7 @@ const loginRoute = createRoute({
 const registerRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/registro',
-  component: () => <Placeholder title="Criar conta" />,
+  component: RegisterPage,
 })
 
 const authenticatedLayoutRoute = createRoute({
