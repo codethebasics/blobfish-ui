@@ -68,4 +68,66 @@ describe('AgentDetailPage', () => {
     expect(await screen.findByRole('heading', { name: 'Recepção' })).toBeInTheDocument()
     expect(screen.getByText('https://bailey.clinica.com')).toBeInTheDocument()
   })
+
+  it('requires explicit confirmation before deleting, and cancel backs out without calling the backend', async () => {
+    const user = userEvent.setup()
+    vi.mocked(fetch).mockResolvedValue(jsonResponse(AGENT_DTO))
+
+    renderApp('/agentes/a1')
+    await screen.findByRole('heading', { name: 'Recepção' })
+
+    expect(screen.queryByText(/tem certeza/i)).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Remover agente' }))
+    expect(screen.getByText(/tem certeza/i)).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }))
+    expect(screen.queryByText(/tem certeza/i)).not.toBeInTheDocument()
+    expect(fetch).not.toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ method: 'DELETE' }),
+    )
+  })
+
+  it('deletes the agent after confirming, refreshes the list, and goes back to /agentes', async () => {
+    const user = userEvent.setup()
+    vi.mocked(fetch).mockImplementation((url, init) => {
+      if (init?.method === 'DELETE') {
+        return Promise.resolve(new Response(null, { status: 204 }))
+      }
+      if (String(url).endsWith('/v1/agents')) {
+        return Promise.resolve(jsonResponse([]))
+      }
+      return Promise.resolve(jsonResponse(AGENT_DTO))
+    })
+
+    renderApp('/agentes/a1')
+    await screen.findByRole('heading', { name: 'Recepção' })
+
+    await user.click(screen.getByRole('button', { name: 'Remover agente' }))
+    await user.click(screen.getByRole('button', { name: 'Sim, remover' }))
+
+    expect(await screen.findByRole('heading', { name: 'Agentes' })).toBeInTheDocument()
+    const deleteCall = vi.mocked(fetch).mock.calls.find(([, init]) => init?.method === 'DELETE')
+    expect(String(deleteCall?.[0])).toContain('/v1/agents/a1')
+  })
+
+  it('shows an error and stays on the page if deletion fails', async () => {
+    const user = userEvent.setup()
+    vi.mocked(fetch).mockImplementation((_url, init) => {
+      if (init?.method === 'DELETE') {
+        return Promise.resolve(new Response(null, { status: 500 }))
+      }
+      return Promise.resolve(jsonResponse(AGENT_DTO))
+    })
+
+    renderApp('/agentes/a1')
+    await screen.findByRole('heading', { name: 'Recepção' })
+
+    await user.click(screen.getByRole('button', { name: 'Remover agente' }))
+    await user.click(screen.getByRole('button', { name: 'Sim, remover' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível remover o agente.')
+    expect(screen.getByRole('heading', { name: 'Recepção' })).toBeInTheDocument()
+  })
 })
