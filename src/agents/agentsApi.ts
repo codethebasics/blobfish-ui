@@ -58,3 +58,19 @@ export function registerAgent(input: RegisterAgentInput): Promise<Agent> {
 export function deleteAgent(id: string): Promise<void> {
   return apiClient.delete(`/v1/agents/${id}`)
 }
+
+export interface ProvisionAgentInput {
+  name: string
+  anthropicApiKey: string
+  openAiApiKey: string
+}
+
+export function provisionAgent(input: ProvisionAgentInput): Promise<Agent> {
+  return apiClient
+    .post<AgentResponseDto>('/v1/agents', {
+      name: input.name,
+      anthropic_api_key: input.anthropicApiKey,
+      openai_api_key: input.openAiApiKey,
+    })
+    .then(fromDto)
+}

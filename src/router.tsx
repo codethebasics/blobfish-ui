@@ -11,6 +11,7 @@ import { AuthenticatedLayout } from './layouts/AuthenticatedLayout'
 import { AgentDetailPage } from './pages/AgentDetailPage'
 import { AgentsListPage } from './pages/AgentsListPage'
 import { LoginPage } from './pages/LoginPage'
+import { ProvisionAgentPage } from './pages/ProvisionAgentPage'
 import { RegisterAgentPage } from './pages/RegisterAgentPage'
 import { RegisterPage } from './pages/RegisterPage'
 
@@ -63,6 +64,12 @@ const newAgentRoute = createRoute({
   component: RegisterAgentPage,
 })
 
+const provisionAgentRoute = createRoute({
+  getParentRoute: () => authenticatedLayoutRoute,
+  path: '/agentes/criar',
+  component: ProvisionAgentPage,
+})
+
 const agentDetailRoute = createRoute({
   getParentRoute: () => authenticatedLayoutRoute,
   path: '/agentes/$agentId',
@@ -80,6 +87,7 @@ export const routeTree = rootRoute.addChildren([
     dashboardRoute,
     agentsRoute,
     newAgentRoute,
+    provisionAgentRoute,
     agentDetailRoute,
     metricsRoute,
   ]),

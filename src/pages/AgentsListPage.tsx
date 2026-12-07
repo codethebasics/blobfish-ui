@@ -1,12 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
+import { AGENT_STATUS_BADGE_CLASS, AGENT_STATUS_LABEL } from '../agents/agentStatus'
 import { listAgents } from '../agents/agentsApi'
-
-const STATUS_LABEL: Record<string, string> = {
-  PENDING: 'Pendente',
-  CONNECTED: 'Conectado',
-  FAILED: 'Falhou',
-}
 
 export function AgentsListPage() {
   const { data, isLoading, isError } = useQuery({
@@ -18,9 +13,14 @@ export function AgentsListPage() {
     <main className="mx-auto max-w-3xl px-6 py-8 text-slate-100">
       <div className="mb-6 flex items-center justify-between">
         <h1 className="text-2xl font-semibold">Agentes</h1>
-        <Link to="/agentes/novo" className="text-sm font-medium text-sky-400 hover:underline">
-          Registrar agente existente
-        </Link>
+        <div className="flex gap-4">
+          <Link to="/agentes/criar" className="text-sm font-medium text-sky-400 hover:underline">
+            Criar agente novo
+          </Link>
+          <Link to="/agentes/novo" className="text-sm font-medium text-sky-400 hover:underline">
+            Registrar agente existente
+          </Link>
+        </div>
       </div>
 
       {isLoading && <p className="text-slate-400">Carregando agentes...</p>}
@@ -51,8 +51,10 @@ export function AgentsListPage() {
                   {agent.provisioned ? 'Provisionado' : 'Registrado'}
                 </p>
               </div>
-              <span className="rounded-full border border-slate-700 px-2 py-1 text-xs">
-                {STATUS_LABEL[agent.status] ?? agent.status}
+              <span
+                className={`rounded-full border px-2 py-1 text-xs ${AGENT_STATUS_BADGE_CLASS[agent.status]}`}
+              >
+                {AGENT_STATUS_LABEL[agent.status] ?? agent.status}
               </span>
             </li>
           ))}
