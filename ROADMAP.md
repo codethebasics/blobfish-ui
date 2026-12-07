@@ -307,15 +307,33 @@ problema de verdade. Próximo marco: F5 (conexão de canal).
 
 Cobre `POST|GET|DELETE /v1/agents/{id}/channels/evolution`.
 
-- [ ] Ação "Conectar WhatsApp (Evolution)" no detalhe do agente — só
+- [x] Ação "Conectar WhatsApp (Evolution)" no detalhe do agente — só
       habilitada se `agent.provisioned === true` (backend devolve
-      `422` senão).
-- [ ] Exibição do QR code (`qr_code_base64` devolvido no `POST`).
-- [ ] Polling do `GET` até o status `OPEN` (o backend já reconfigura o
+      `422` senão) — `EvolutionChannelPanel.tsx`, nova seção "Canais"
+      na tela de detalhe.
+- [x] Exibição do QR code (`qr_code_base64` devolvido no `POST`) —
+      `toQrCodeDataUri` normaliza pro formato `data:` URI (a Evolution
+      ora devolve com o prefixo, ora sem).
+- [x] Polling do `GET` até o status `OPEN` (o backend já reconfigura o
       container na primeira detecção — a UI só reflete o status, não
-      dispara nada além do polling).
-- [ ] Ação de desconectar (`DELETE`), com aviso de que um pareamento
-      novo será necessário depois.
+      dispara nada além do polling) — `useQuery` com
+      `refetchInterval` condicional (3s enquanto não for `OPEN`, para
+      sozinho depois).
+- [x] Ação de desconectar (`DELETE`), com aviso de que um pareamento
+      novo será necessário depois — confirmação inline, mesmo padrão
+      já usado pra remoção de agente.
+
+**Achado — limitação do backend, não corrigida aqui**: o
+`qr_code_base64` só é devolvido uma vez, no `POST` que inicia o
+pareamento — não existe um jeito de "redescobrir" o QR depois (o
+`GET` só devolve `connection_state`/`channel_enabled`). Se o usuário
+sair da página antes de escanear e voltar, a UI não tem como mostrar
+o QR de novo (guardado só em estado React local, não persistido) — a
+única saída é desconectar e começar um pareamento novo. Tratado com
+uma mensagem explícita em vez de deixar a tela quebrada, mas é uma
+lacuna de produto genuína, não um bug do frontend — resolver exigiria
+o backend persistir/expor o QR de alguma forma, fora do escopo deste
+item.
 
 ### WhatsApp Cloud API (Embedded Signup da Meta)
 
@@ -372,3 +390,4 @@ Cobre `POST /v1/agents/{id}/channels/whatsapp-cloud`.
 | 2026-12-07 | `feature/delete-agent` — quarto e último item do F2 — **F2 completo**. Ação de remover agente na tela de detalhe: confirmação inline (não `window.confirm`, consistente com o resto da UI) com aviso específico quando o agente é `provisioned` (vai desprovisionar o container), "Sim, remover" chama `agentsApi.deleteAgent` (`DELETE /v1/agents/{id}`), invalida `['agents']` e volta pra `/agentes`; "Cancelar" fecha sem tocar o backend. 4 novos testes (confirmação/cancelamento sem chamar o backend, remoção com sucesso e refresh da lista, erro mantém na página). `npm run build`/`test`/`lint` passando (43 testes). |
 | 2026-12-07 | `feature/provision-agent-page` — os três itens do F3 entregues juntos (justificativa na seção acima) — **F3 completo**. `ProvisionAgentPage.tsx` em `/agentes/criar` (`agentsApi.provisionAgent`): nome + chaves Anthropic/OpenAI (`type="password"`, nunca reexibidas), mensagem de loading explícita durante a chamada síncrona longa (sobe container + healthcheck + smoke test), `422`/`502` reaproveitam a mensagem literal do backend (mesmo padrão já estabelecido). Estado `FAILED` tratado na tela de detalhe (F2): badge vermelho + nota explicando que a instância existe mas o smoke test falhou, com o botão "Remover agente" (já existente) como a ação de "remover e tentar de novo". Extraído `agentStatus.ts` (label + classe de cor por status) compartilhado entre `AgentsListPage` e `AgentDetailPage`, eliminando duplicação do mapeamento que já existia nas duas. **Achado de teste**: `mockResolvedValue` reutiliza a mesma instância de `Response` entre chamadas — como o fluxo agora dispara duas chamadas em sequência (o `POST` de provisionar e o `GET` da tela de detalhe que ele abre), a segunda tentativa de ler o corpo falhava ("body already read"); trocado por `mockImplementation` retornando um `Response` novo por chamada. 5 novos testes (loading realista, sucesso `CONNECTED`, `FAILED` distinto com a ação de remoção disponível, erro `502`, link de entrada a partir da lista). `npm run build`/`test`/`lint` passando (48 testes). |
 | 2026-12-07 | `feature/metrics-dashboard` — os quatro itens do F4 entregues juntos (seletor de período, dashboard por agente, dashboard agregado e a skill `dataviz` são o mesmo componente visto de ângulos diferentes) — **F4 completo**. Carregada a skill `dataviz` antes do primeiro gráfico (`choosing-a-form.md`/`color-formula.md`): job é "magnitude por categoria nominal, 1 série" → barras horizontais, mesmo hue (slot 1 azul, passo dark `#3987e5`) em todas as barras, sem legenda; specs de marca (barra ≤24px, ponta 4px só no lado do valor, grade hairline só vertical, tooltip por barra). Contraste do azul contra `bg-slate-900`/`-950` checado com `scripts/validate_palette.js` da skill (4.9:1 / 5.5:1). `MetricsPage.tsx` em `/metricas` substitui o placeholder: `DateRangePicker` (presets 7/30/90 dias + período customizado, UTC de propósito) + seletor "todos os agentes vs. um agente" escopando o mesmo `EventCountsChart.tsx`, que zero-enche os 6 tipos de evento conhecidos (`eventTypes.ts`) pra manter o eixo estável entre períodos, e sempre tem uma tabela (`<details>`) como fallback de acessibilidade. `metricsApi.ts` cobre os dois endpoints (`GET /v1/agents/{id}/metrics`, `GET /v1/tenants/me/metrics}`). **Decisão de biblioteca**: Recharts. 11 novos testes (zero-fill, UTC do seletor de período, tabela, troca de agente, troca de preset refletindo no range da query, erro). **Achado não bloqueante**: bundle de produção saltou de ~110KB pra ~230KB gzip com o Recharts — aceitável agora, code-splitting por rota é a saída se continuar crescendo, não antecipado. `npm run build`/`test`/`lint` passando (61 testes). |
+| 2026-12-07 | `feature/evolution-channel` — os quatro itens da subseção Evolution do F5 entregues juntos (mesmo fluxo de UI, inseparáveis — mesmo critério do F1/F3). `EvolutionChannelPanel.tsx` numa nova seção "Canais" em `AgentDetailPage`: desabilitado com nota explicativa se `!provisioned`; "Conectar WhatsApp (Evolution)" inicia o pareamento (`POST`) e guarda o QR em estado local; `useQuery` com `refetchInterval` condicional faz o polling do `GET` a cada 3s até `OPEN`, parando sozinho depois; "Desconectar" (`DELETE`) com confirmação inline (mesmo padrão da remoção de agente). **Achado — limitação do backend, documentada, não corrigida aqui**: o `qr_code_base64` só vem uma vez, no `POST` — não tem como redescobrir depois de um reload, tratado com mensagem explícita em vez de tela quebrada. `evolutionApi.ts` inclui `toQrCodeDataUri` pra normalizar o prefixo `data:` URI (a Evolution às vezes devolve com, às vezes sem). 5 novos testes no painel (desabilitado sem provisionamento, QR → polling → `OPEN` de ponta a ponta, mensagem de limitação de reload, confirmação/cancelamento de desconexão, desconexão completa) + 1 teste de integração na tela de detalhe. `npm run build`/`test`/`lint` passando (67 testes). |
