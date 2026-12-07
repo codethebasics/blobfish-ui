@@ -63,8 +63,16 @@ describe('AgentDetailPage', () => {
     ).toHaveLength(2)
   })
 
-  it('shows an error message when the agent fails to load', async () => {
+  it('shows a not-found message when the agent does not exist (404)', async () => {
     vi.mocked(fetch).mockResolvedValue(new Response(null, { status: 404 }))
+
+    renderApp('/agentes/a1')
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Não encontrado.')
+  })
+
+  it('shows a generic error message when the agent fails to load for another reason', async () => {
+    vi.mocked(fetch).mockResolvedValue(new Response(null, { status: 500 }))
 
     renderApp('/agentes/a1')
 

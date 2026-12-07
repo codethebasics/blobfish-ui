@@ -1,6 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
+import { ErrorMessage } from '../components/ErrorMessage'
+import { LoadingMessage } from '../components/LoadingMessage'
 import { ApiError } from '../lib/apiClient'
+import { getErrorMessage } from '../lib/errorMessage'
 import {
   disconnectEvolutionChannel,
   getEvolutionStatus,
@@ -62,9 +65,11 @@ export function EvolutionChannelPanel({
         Tem certeza? Será necessário um novo pareamento (novo QR code) depois.
       </p>
       {disconnectMutation.isError && (
-        <p role="alert" className="text-sm text-red-400">
-          Não foi possível desconectar. Tente novamente em instantes.
-        </p>
+        <ErrorMessage>
+          {getErrorMessage(disconnectMutation.error, {
+            fallback: 'Não foi possível desconectar. Tente novamente em instantes.',
+          })}
+        </ErrorMessage>
       )}
       <div className="flex gap-3">
         <button
@@ -105,6 +110,10 @@ export function EvolutionChannelPanel({
         </p>
       )}
 
+      {provisioned && statusQuery.isLoading && (
+        <LoadingMessage>Verificando status da conexão...</LoadingMessage>
+      )}
+
       {provisioned && pairingNotStarted && (
         <div className="space-y-2">
           <button
@@ -116,9 +125,11 @@ export function EvolutionChannelPanel({
             {startMutation.isPending ? 'Conectando...' : 'Conectar WhatsApp (Evolution)'}
           </button>
           {startMutation.isError && (
-            <p role="alert" className="text-sm text-red-400">
-              Não foi possível iniciar o pareamento. Tente novamente em instantes.
-            </p>
+            <ErrorMessage>
+              {getErrorMessage(startMutation.error, {
+                fallback: 'Não foi possível iniciar o pareamento. Tente novamente em instantes.',
+              })}
+            </ErrorMessage>
           )}
         </div>
       )}

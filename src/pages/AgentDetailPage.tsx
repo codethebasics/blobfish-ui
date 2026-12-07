@@ -5,6 +5,9 @@ import { AGENT_STATUS_BADGE_CLASS, AGENT_STATUS_LABEL } from '../agents/agentSta
 import { deleteAgent, getAgent } from '../agents/agentsApi'
 import { EvolutionChannelPanel } from '../agents/EvolutionChannelPanel'
 import { WhatsAppCloudChannelPanel } from '../agents/WhatsAppCloudChannelPanel'
+import { ErrorMessage } from '../components/ErrorMessage'
+import { LoadingMessage } from '../components/LoadingMessage'
+import { getErrorMessage } from '../lib/errorMessage'
 
 export function AgentDetailPage() {
   const { agentId } = useParams({ strict: false }) as { agentId: string }
@@ -12,7 +15,7 @@ export function AgentDetailPage() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
 
-  const { data, isLoading, isError } = useQuery({
+  const { data, isLoading, isError, error } = useQuery({
     queryKey: ['agents', agentId],
     queryFn: () => getAgent(agentId),
   })
@@ -27,12 +30,14 @@ export function AgentDetailPage() {
 
   return (
     <main className="mx-auto max-w-2xl px-6 py-8 text-slate-100">
-      {isLoading && <p className="text-slate-400">Carregando agente...</p>}
+      {isLoading && <LoadingMessage>Carregando agente...</LoadingMessage>}
 
       {isError && (
-        <p role="alert" className="text-red-400">
-          Não foi possível carregar o agente. Tente novamente em instantes.
-        </p>
+        <ErrorMessage>
+          {getErrorMessage(error, {
+            fallback: 'Não foi possível carregar o agente. Tente novamente em instantes.',
+          })}
+        </ErrorMessage>
       )}
 
       {data && (
@@ -101,9 +106,11 @@ export function AgentDetailPage() {
                 </p>
 
                 {deleteMutation.isError && (
-                  <p role="alert" className="text-sm text-red-400">
-                    Não foi possível remover o agente. Tente novamente em instantes.
-                  </p>
+                  <ErrorMessage>
+                    {getErrorMessage(deleteMutation.error, {
+                      fallback: 'Não foi possível remover o agente. Tente novamente em instantes.',
+                    })}
+                  </ErrorMessage>
                 )}
 
                 <div className="flex gap-3">

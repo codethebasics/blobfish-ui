@@ -3,21 +3,19 @@ import { Link, useNavigate } from '@tanstack/react-router'
 import { useState, type FormEvent } from 'react'
 import { flushSync } from 'react-dom'
 import { login } from '../auth/authApi'
+import { consumeSessionExpiredFlag } from '../auth/sessionExpiredFlag'
 import { useAuth } from '../auth/useAuth'
 import { Button } from '../components/Button'
+import { ErrorMessage } from '../components/ErrorMessage'
 import { TextField } from '../components/form/TextField'
-import { ApiError } from '../lib/apiClient'
-
-function loginErrorMessage(error: unknown): string {
-  if (error instanceof ApiError && error.status === 401) {
-    return 'E-mail ou senha incorretos.'
-  }
-  return 'Não foi possível entrar. Tente novamente em instantes.'
-}
+import { getErrorMessage } from '../lib/errorMessage'
 
 export function LoginPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  // Lido uma unica vez, no mount: consumeSessionExpiredFlag ja limpa a flag,
+  // entao um reload desta pagina nao mostra o aviso de novo.
+  const [showSessionExpired] = useState(() => consumeSessionExpiredFlag())
   const auth = useAuth()
   const navigate = useNavigate()
 
@@ -47,6 +45,9 @@ export function LoginPage() {
         className="w-full max-w-sm space-y-4 rounded-lg border border-slate-800 bg-slate-900/50 p-8"
       >
         <h1 className="text-2xl font-semibold">Entrar</h1>
+        {showSessionExpired && !mutation.isError && (
+          <p className="text-sm text-amber-400">Sua sessão expirou. Entre novamente.</p>
+        )}
         <TextField
           id="email"
           label="E-mail"
@@ -66,9 +67,9 @@ export function LoginPage() {
           onChange={(event) => setPassword(event.target.value)}
         />
         {mutation.isError && (
-          <p role="alert" className="text-sm text-red-400">
-            {loginErrorMessage(mutation.error)}
-          </p>
+          <ErrorMessage>
+            {getErrorMessage(mutation.error, { overrides: { 401: 'E-mail ou senha incorretos.' } })}
+          </ErrorMessage>
         )}
         <Button type="submit" className="w-full" disabled={mutation.isPending}>
           {mutation.isPending ? 'Entrando...' : 'Entrar'}

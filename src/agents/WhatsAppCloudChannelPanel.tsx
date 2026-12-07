@@ -1,23 +1,15 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { ApiError } from '../lib/apiClient'
+import { ErrorMessage } from '../components/ErrorMessage'
+import { getErrorMessage } from '../lib/errorMessage'
 import { EmbeddedSignupCancelledError, launchWhatsAppSignup } from './metaEmbeddedSignup'
 import { connectWhatsAppCloudChannel } from './whatsappCloudApi'
 
 function connectErrorMessage(error: unknown): string {
-  if (error instanceof ApiError) {
-    // 422 (agente nao provisionado) ja vem com mensagem especifica do backend.
-    if (error.status === 422) {
-      return error.message
-    }
-    if (error.status === 409) {
-      return 'Esse número já está conectado a outro agente.'
-    }
-  }
-  if (error instanceof Error) {
-    return error.message
-  }
-  return 'Não foi possível conectar o WhatsApp Cloud. Tente novamente em instantes.'
+  return getErrorMessage(error, {
+    overrides: { 409: 'Esse número já está conectado a outro agente.' },
+    fallback: 'Não foi possível conectar o WhatsApp Cloud. Tente novamente em instantes.',
+  })
 }
 
 export function WhatsAppCloudChannelPanel({
@@ -91,11 +83,7 @@ export function WhatsAppCloudChannelPanel({
           >
             {pending ? 'Conectando...' : 'Conectar WhatsApp Cloud'}
           </button>
-          {errorMessage && (
-            <p role="alert" className="text-sm text-red-400">
-              {errorMessage}
-            </p>
-          )}
+          {errorMessage && <ErrorMessage>{errorMessage}</ErrorMessage>}
         </div>
       )}
     </div>

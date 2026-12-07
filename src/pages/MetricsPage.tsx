@@ -5,6 +5,9 @@ import { DateRangePicker } from '../metrics/DateRangePicker'
 import { lastNDays, type DateRange } from '../metrics/dateRange'
 import { EventCountsChart } from '../metrics/EventCountsChart'
 import { getAgentMetrics, getTenantMetrics } from '../metrics/metricsApi'
+import { ErrorMessage } from '../components/ErrorMessage'
+import { LoadingMessage } from '../components/LoadingMessage'
+import { getErrorMessage } from '../lib/errorMessage'
 
 const ALL_AGENTS = 'all'
 
@@ -47,12 +50,14 @@ export function MetricsPage() {
         </label>
       </div>
 
-      {metricsQuery.isLoading && <p className="text-slate-400">Carregando métricas...</p>}
+      {metricsQuery.isLoading && <LoadingMessage>Carregando métricas...</LoadingMessage>}
 
       {metricsQuery.isError && (
-        <p role="alert" className="text-red-400">
-          Não foi possível carregar as métricas. Tente novamente em instantes.
-        </p>
+        <ErrorMessage>
+          {getErrorMessage(metricsQuery.error, {
+            fallback: 'Não foi possível carregar as métricas. Tente novamente em instantes.',
+          })}
+        </ErrorMessage>
       )}
 
       {metricsQuery.data && (

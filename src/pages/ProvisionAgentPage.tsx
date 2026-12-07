@@ -3,22 +3,9 @@ import { useNavigate } from '@tanstack/react-router'
 import { useState, type FormEvent } from 'react'
 import { provisionAgent } from '../agents/agentsApi'
 import { Button } from '../components/Button'
+import { ErrorMessage } from '../components/ErrorMessage'
 import { TextField } from '../components/form/TextField'
-import { ApiError } from '../lib/apiClient'
-
-function provisionErrorMessage(error: unknown): string {
-  if (error instanceof ApiError) {
-    // 422 (faltou alguma chave de IA) e 502 (falha no provisionamento/health
-    // check - ja desfeito do lado do backend) vem com mensagem especifica.
-    if (error.status === 422 || error.status === 502) {
-      return error.message
-    }
-    if (error.status === 400) {
-      return 'Dados inválidos. Verifique o nome e as chaves de API.'
-    }
-  }
-  return 'Não foi possível criar o agente. Tente novamente em instantes.'
-}
+import { getErrorMessage } from '../lib/errorMessage'
 
 export function ProvisionAgentPage() {
   const [name, setName] = useState('')
@@ -72,9 +59,12 @@ export function ProvisionAgentPage() {
           onChange={(event) => setOpenAiApiKey(event.target.value)}
         />
         {mutation.isError && (
-          <p role="alert" className="text-sm text-red-400">
-            {provisionErrorMessage(mutation.error)}
-          </p>
+          <ErrorMessage>
+            {getErrorMessage(mutation.error, {
+              overrides: { 400: 'Dados inválidos. Verifique o nome e as chaves de API.' },
+              fallback: 'Não foi possível criar o agente. Tente novamente em instantes.',
+            })}
+          </ErrorMessage>
         )}
         {mutation.isPending && (
           <p className="text-sm text-slate-400">

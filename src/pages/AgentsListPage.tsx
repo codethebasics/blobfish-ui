@@ -2,9 +2,13 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { AGENT_STATUS_BADGE_CLASS, AGENT_STATUS_LABEL } from '../agents/agentStatus'
 import { listAgents } from '../agents/agentsApi'
+import { EmptyMessage } from '../components/EmptyMessage'
+import { ErrorMessage } from '../components/ErrorMessage'
+import { LoadingMessage } from '../components/LoadingMessage'
+import { getErrorMessage } from '../lib/errorMessage'
 
 export function AgentsListPage() {
-  const { data, isLoading, isError } = useQuery({
+  const { data, isLoading, isError, error } = useQuery({
     queryKey: ['agents'],
     queryFn: listAgents,
   })
@@ -23,17 +27,17 @@ export function AgentsListPage() {
         </div>
       </div>
 
-      {isLoading && <p className="text-slate-400">Carregando agentes...</p>}
+      {isLoading && <LoadingMessage>Carregando agentes...</LoadingMessage>}
 
       {isError && (
-        <p role="alert" className="text-red-400">
-          Não foi possível carregar os agentes. Tente novamente em instantes.
-        </p>
+        <ErrorMessage>
+          {getErrorMessage(error, {
+            fallback: 'Não foi possível carregar os agentes. Tente novamente em instantes.',
+          })}
+        </ErrorMessage>
       )}
 
-      {data && data.length === 0 && (
-        <p className="text-slate-400">Nenhum agente cadastrado ainda.</p>
-      )}
+      {data && data.length === 0 && <EmptyMessage>Nenhum agente cadastrado ainda.</EmptyMessage>}
 
       {data && data.length > 0 && (
         <ul className="divide-y divide-slate-800 rounded-lg border border-slate-800">
