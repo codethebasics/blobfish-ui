@@ -142,9 +142,27 @@ Cobre `POST /v1/auth/login`, `POST /v1/auth/register`.
       mensagem. Senha curta é validada no cliente *antes* de chamar o
       backend (mensagem própria, já que o `400` do Spring não garante
       `message`) — `feature/register-page`.
-- [ ] Layout autenticado (navegação: Agentes, Métricas).
-- [ ] Logout — só limpa o contexto local, sem chamada ao servidor
-      (JWT é stateless).
+- [x] Layout autenticado (navegação: Agentes, Métricas) e [x] Logout
+      — só limpa o contexto local, sem chamada ao servidor (JWT é
+      stateless) — entregues juntos na mesma branch
+      (`feature/authenticated-layout`) porque são o mesmo componente
+      na prática: o botão "Sair" mora no cabeçalho do layout, não dá
+      pra separar um do outro de forma significativa. `/agentes` e
+      `/metricas` ganharam rotas placeholder (igual `/login`/`/registro`
+      no F0 — telas reais são F2/F4) só pra a navegação ter destino.
+      **Achado que fecha um gap documentado**: a seção "Modelo de
+      autenticação" já previa "`401` em qualquer chamada → limpar
+      sessão e redirecionar pro login", mas nada disparava esse
+      redirecionamento até agora — `AuthenticatedLayout` ganhou um
+      `useEffect` que navega pra `/login` sempre que
+      `auth.isAuthenticated` vira falso enquanto montado, cobrindo o
+      clique em "Sair" **e** o logout automático do `401` com o mesmo
+      código.
+
+**F1 completo.** `npm run build`/`test`/`lint` passando (31 testes).
+Próximo marco: F2 (gestão de agentes — a primeira tela que fala com
+dados de verdade do tenant, substituindo os placeholders de
+`/agentes`).
 
 ## F2 — Gestão de agentes (registro manual)
 
@@ -255,3 +273,4 @@ Cobre `POST /v1/agents/{id}/channels/whatsapp-cloud`.
 | 2026-12-07 | `feature/app-routing` — quarto e último item do F0: rotas `/login` e `/registro` públicas (placeholder, telas reais são F1) + layout protegido (rota pathless `_authenticated`) com `beforeLoad` redirecionando pra `/login` quando `context.auth.isAuthenticated` é falso — padrão oficial do TanStack Router (`createRootRouteWithContext`), context vindo do `AuthProvider` via `context` prop do `RouterProvider`, recalculado a cada render (`AppRouter.tsx`, extraído de `main.tsx` pela mesma regra de fast-refresh que já tinha separado o `AuthContext`; `Placeholder` também extraído pro mesmo motivo). 4 novos testes com `createMemoryHistory` cobrindo redirecionamento, dashboard autenticado, e as duas rotas públicas. **F0 completo** — `npm run build`/`test`/`lint` passando (20 testes). |
 | 2026-12-07 | `feature/login-page` — primeiro item do F1: tela de login de verdade (`LoginPage.tsx`) substitui o placeholder — formulário email/senha via `useMutation` (TanStack Query) chamando `authApi.login`, `401` mapeado pra mensagem clara, redireciona pro painel no sucesso. Novos `Button`/`TextField` reutilizáveis (Tailwind) e `authApi.ts` (wrapper fino sobre `apiClient` pros endpoints de auth). **Achado**: sem `flushSync` ao chamar `auth.login()` antes do `navigate({ to: '/' })`, o `beforeLoad` da rota protegida roda com o `context.auth` antigo (o `RouterProvider` só repassa o contexto novo no próximo render do React) e o guard manda de volta pro `/login` — corrigido forçando o re-render síncrono antes de navegar. 3 novos testes (login com sucesso, credenciais erradas, link pra `/registro`); testes de roteamento existentes ajustados pra também envolver `AuthProvider` (a `LoginPage` de verdade usa `useAuth()`, o placeholder antigo não usava) e pra distinguir o heading "Entrar" do botão com o mesmo texto. `npm run build`/`test`/`lint` passando (23 testes). |
 | 2026-12-07 | `feature/register-page` — segundo item do F1: tela de cadastro self-service de verdade (`RegisterPage.tsx`, `authApi.register`) substitui o placeholder — nome da empresa + e-mail + senha, auto-login (`flushSync` + `navigate`, mesmo padrão do `LoginPage`) no sucesso. `409` reaproveita a mensagem literal do backend via `error.message` (`EmailAlreadyRegisteredException` já devolve uma frase pronta); senha com menos de 8 caracteres é bloqueada **antes** da chamada ao backend, com mensagem própria (`400` do Spring não garante corpo com `message` — achado já registrado no item do `apiClient`). 4 novos testes (sucesso completo, `409` duplicado, validação client-side sem tocar o backend, link de volta pro `/login`); 2 testes de roteamento existentes ajustados pra distinguir o heading "Criar conta" do botão com o mesmo texto (mesma causa do ajuste "Entrar" no item anterior). `npm run build`/`test`/`lint` passando (27 testes). |
+| 2026-12-07 | `feature/authenticated-layout` — terceiro e quarto (últimos) itens do F1 — **F1 completo**. `AuthenticatedLayout.tsx` (nav Agentes/Métricas + botão "Sair") substitui o `<Outlet />` cru da rota `_authenticated`; `/agentes` e `/metricas` ganharam rotas placeholder só pra navegação ter destino (telas reais são F2/F4). **Achado que fecha um gap documentado no F0**: nada disparava o redirecionamento pro `/login` previsto em "Modelo de autenticação" pra qualquer `401` — resolvido com um `useEffect` no layout que observa `auth.isAuthenticated` e navega pra `/login` quando vira falso, cobrindo logout manual e automático com o mesmo código, sem acoplar `AuthProvider`/`apiClient` ao router. **Refactor de testes**: o helper `Root`/`renderApp` duplicado em três arquivos de teste (`router.test.tsx`, `LoginPage.test.tsx`, `RegisterPage.test.tsx`) foi extraído pra `src/test/renderApp.tsx` (+ `loginAs`), já que o `router.test.tsx` precisou passar a usar `AuthProvider` de verdade em vez de um `auth` fake isolado — a partir de agora rotas protegidas renderizam componentes de verdade que chamam `useAuth()`, e um `context.auth` fake só no router (sem passar pelo `AuthProvider` real) deixaria de refletir o que o componente via. 4 novos testes (nav + conteúdo, navegação entre Agentes/Métricas, logout limpa sessão e redireciona, `401` em qualquer chamada redireciona). `npm run build`/`test`/`lint` passando (31 testes). |
