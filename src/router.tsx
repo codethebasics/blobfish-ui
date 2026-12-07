@@ -7,6 +7,7 @@ import {
 } from '@tanstack/react-router'
 import type { AuthContextValue } from './auth/auth-context'
 import { Placeholder } from './components/Placeholder'
+import { AuthenticatedLayout } from './layouts/AuthenticatedLayout'
 import { LoginPage } from './pages/LoginPage'
 import { RegisterPage } from './pages/RegisterPage'
 
@@ -38,7 +39,7 @@ const authenticatedLayoutRoute = createRoute({
       throw redirect({ to: '/login' })
     }
   },
-  component: () => <Outlet />,
+  component: AuthenticatedLayout,
 })
 
 const dashboardRoute = createRoute({
@@ -47,8 +48,20 @@ const dashboardRoute = createRoute({
   component: () => <Placeholder title="Blobfish" />,
 })
 
+const agentsRoute = createRoute({
+  getParentRoute: () => authenticatedLayoutRoute,
+  path: '/agentes',
+  component: () => <Placeholder title="Agentes" />,
+})
+
+const metricsRoute = createRoute({
+  getParentRoute: () => authenticatedLayoutRoute,
+  path: '/metricas',
+  component: () => <Placeholder title="Métricas" />,
+})
+
 export const routeTree = rootRoute.addChildren([
-  authenticatedLayoutRoute.addChildren([dashboardRoute]),
+  authenticatedLayoutRoute.addChildren([dashboardRoute, agentsRoute, metricsRoute]),
   loginRoute,
   registerRoute,
 ])

@@ -1,35 +1,9 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { createMemoryHistory, createRouter, RouterProvider } from '@tanstack/react-router'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { AuthProvider } from '../auth/AuthContext'
-import { useAuth } from '../auth/useAuth'
+import { renderApp } from '../test/renderApp'
 import { fakeJwt } from '../test/fakeJwt'
-import { routeTree } from '../router'
-
-function Root({ initialPath }: { initialPath: string }) {
-  const auth = useAuth()
-  const [router] = useState(() =>
-    createRouter({
-      routeTree,
-      history: createMemoryHistory({ initialEntries: [initialPath] }),
-      context: { auth },
-    }),
-  )
-  return <RouterProvider router={router} context={{ auth }} />
-}
-
-function renderApp(initialPath: string) {
-  return render(
-    <QueryClientProvider client={new QueryClient()}>
-      <AuthProvider>
-        <Root initialPath={initialPath} />
-      </AuthProvider>
-    </QueryClientProvider>,
-  )
-}
+import { STORAGE_KEY } from '../auth/auth-context'
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -60,8 +34,8 @@ describe('LoginPage', () => {
     await user.type(screen.getByLabelText('Senha'), 'segredo123')
     await user.click(screen.getByRole('button', { name: 'Entrar' }))
 
-    expect(await screen.findByText('Blobfish')).toBeInTheDocument()
-    expect(sessionStorage.getItem('blobfish.auth.token')).toBe(token)
+    expect(await screen.findByRole('heading', { name: 'Blobfish' })).toBeInTheDocument()
+    expect(sessionStorage.getItem(STORAGE_KEY)).toBe(token)
 
     const [, init] = vi.mocked(fetch).mock.calls[0]
     expect(init?.body).toBe(JSON.stringify({ email: 'ana@example.com', password: 'segredo123' }))
@@ -79,7 +53,7 @@ describe('LoginPage', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('E-mail ou senha incorretos.')
     expect(screen.getByRole('button', { name: 'Entrar' })).toBeInTheDocument()
-    expect(sessionStorage.getItem('blobfish.auth.token')).toBeNull()
+    expect(sessionStorage.getItem(STORAGE_KEY)).toBeNull()
   })
 
   it('links to the registration page', async () => {
