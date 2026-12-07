@@ -88,6 +88,6 @@ describe('LoginPage', () => {
 
     await user.click(await screen.findByRole('link', { name: 'Criar conta' }))
 
-    expect(await screen.findByText('Criar conta')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Criar conta' })).toBeInTheDocument()
   })
 })

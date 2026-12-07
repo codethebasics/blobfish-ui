@@ -60,6 +60,6 @@ describe('app routing', () => {
   it('renders the registration page at /registro without requiring auth', async () => {
     renderAt('/registro', fakeAuth({ isAuthenticated: false }))
 
-    expect(await screen.findByText('Criar conta')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Criar conta' })).toBeInTheDocument()
   })
 })
